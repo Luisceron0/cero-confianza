@@ -8,7 +8,7 @@ const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 new GameStack(app, 'CeroConfianza', {
   // Región fija (CLAUDE.md). La cuenta se toma del perfil con el que se ejecute cdk.
   env: {
-    region: 'us-east-1',
+    region: 'us-east-2',
     ...(process.env['CDK_DEFAULT_ACCOUNT'] ? { account: process.env['CDK_DEFAULT_ACCOUNT'] } : {}),
   },
   siteAssetPath: here('../../apps/game/dist'),

@@ -14,7 +14,7 @@ const CSP = [
   "style-src 'self'",
   "img-src 'self' data: blob:",
   "media-src 'self'",
-  "connect-src 'self' https://*.execute-api.us-east-1.amazonaws.com",
+  "connect-src 'self' https://*.execute-api.us-east-2.amazonaws.com",
   "font-src 'self'",
   "object-src 'none'",
   "base-uri 'none'",

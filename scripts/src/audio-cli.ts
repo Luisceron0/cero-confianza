@@ -28,7 +28,7 @@ console.log(
 );
 
 if (!dryRun) {
-  const polly = new PollyClient({ region: 'us-east-1' });
+  const polly = new PollyClient({ region: 'us-east-2' });
   const n = await synthesizeMissing(
     p,
     async (text) => {

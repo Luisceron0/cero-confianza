@@ -41,7 +41,7 @@ function synth(apiHost?: string, tutor = true, budgetEmail?: string) {
   const dir = mkdtempSync(join(tmpdir(), 'site-'));
   writeFileSync(join(dir, 'index.html'), '<!doctype html>');
   const stack = new GameStack(new App(), 'T', {
-    env: { region: 'us-east-1', account: '111111111111' },
+    env: { region: 'us-east-2', account: '111111111111' },
     siteAssetPath: dir,
     apiEntry: entry,
     askEntry,
@@ -162,14 +162,14 @@ describe('GameStack', () => {
     ]) {
       expect(csp).toContain(d);
     }
-    expect(csp).toContain("connect-src 'self' https://*.execute-api.us-east-1.amazonaws.com");
+    expect(csp).toContain("connect-src 'self' https://*.execute-api.us-east-2.amazonaws.com");
     expect(sec.StrictTransportSecurity.AccessControlMaxAgeSec).toBeGreaterThanOrEqual(31536000);
     expect(sec.ContentTypeOptions.Override).toBe(true);
     expect(sec.ReferrerPolicy.ReferrerPolicy).toBe('no-referrer');
   });
 
   it('segunda pasada: connect-src queda fijado al host exacto de la API', () => {
-    const t2 = synth('abc123.execute-api.us-east-1.amazonaws.com');
+    const t2 = synth('abc123.execute-api.us-east-2.amazonaws.com');
     const [policy] = Object.values(
       t2.findResources('AWS::CloudFront::ResponseHeadersPolicy'),
     ) as Res<HeadersPolicy>[];
@@ -177,7 +177,7 @@ describe('GameStack', () => {
     const csp: string =
       policy.Properties.ResponseHeadersPolicyConfig.SecurityHeadersConfig.ContentSecurityPolicy
         .ContentSecurityPolicy;
-    expect(csp).toContain("connect-src 'self' https://abc123.execute-api.us-east-1.amazonaws.com;");
+    expect(csp).toContain("connect-src 'self' https://abc123.execute-api.us-east-2.amazonaws.com;");
     expect(csp).not.toContain('*');
   });
 

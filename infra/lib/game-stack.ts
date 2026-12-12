@@ -21,7 +21,7 @@ export interface GameStackProps extends StackProps {
   /** Entrada de la Lambda del ranking. */
   apiEntry: string;
   /**
-   * Segunda pasada: host exacto de la API (`<id>.execute-api.us-east-1.amazonaws.com`).
+   * Segunda pasada: host exacto de la API (`<id>.execute-api.us-east-2.amazonaws.com`).
    * Sin él, connect-src admite el comodín de la región (solo mientras se conoce el id de la API:
    * la API necesita el dominio de CloudFront para su CORS y la CSP necesita el de la API).
    */
