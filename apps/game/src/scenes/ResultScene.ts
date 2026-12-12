@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { leaderboard, submitScore } from '../api.js';
+import { feedback } from '../feedback.js';
 import { openRanking } from '../overlay.js';
 import { getSession, startSessionOnline } from '../session.js';
 import { ACCENT, BG, GOOD, MUTED, SIZE_BODY, SIZE_TITLE, style, W } from '../theme.js';
@@ -13,6 +14,7 @@ export class ResultScene extends Phaser.Scene {
   create() {
     this.cameras.main.setBackgroundColor(BG);
     const s = getSession();
+    feedback(this, 'large', W / 2, 120); // la partida terminó: momento de mayor impacto
     this.add.text(W / 2, 90, 'Sistema asegurado', style(SIZE_TITLE + 8, GOOD)).setOrigin(0.5);
     this.add
       .text(W / 2, 190, `Puntaje: ${scoreOf(s.state)}`, style(SIZE_TITLE, ACCENT))

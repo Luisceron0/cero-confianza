@@ -83,6 +83,9 @@ while (current !== 'result' && steps++ < 80) {
   await settle();
   current = await scene();
 }
+// Tras el hit-stop la escala de tiempo debe volver a 1 (nunca queda el juego congelado).
+await page.waitForTimeout(600);
+const timeScale = await page.evaluate(() => window.game.scene.getScenes(true)[0].tweens.timeScale);
 await page.screenshot({ path: `${outDir}/final-${current}.png` });
 
 // Reinicio: Enter en la pantalla final vuelve al mapa con la partida en cero.
@@ -112,7 +115,8 @@ const dialogOk =
   d.scripts === 0 &&
   (d.linkRel?.includes('noopener') ?? false) &&
   /owasp\.org$/.test(d.linkHost ?? '');
-const ok = current === 'result' && restarted && errors.length === 0 && Boolean(dialogOk);
+const ok =
+  current === 'result' && timeScale === 1 && restarted && errors.length === 0 && Boolean(dialogOk);
 console.log(
   JSON.stringify(
     { finalScene: current, restarted, scenesSeen: seen, steps, errors, dialog: checks.dialog, ok },

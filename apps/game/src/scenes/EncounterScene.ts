@@ -3,6 +3,7 @@ import { choose, currentScore, getSession } from '../session.js';
 import { ACCENT, BAD, BG, MUTED, SIZE_BODY, style, TEXT, W } from '../theme.js';
 import { apiEnabled, ask } from '../api.js';
 import { audioUrlFor } from '../audio.js';
+import { feedback } from '../feedback.js';
 import { openPanel, type PanelOptions } from '../overlay.js';
 import { createChoiceList, footer, type ChoiceList } from '../ui.js';
 
@@ -68,6 +69,7 @@ export class EncounterScene extends Phaser.Scene {
       const out = choose({ kind: p.kind, id });
       if (!out.correct) {
         this.list?.disable(i);
+        feedback(this, 'small', W / 2, 600);
         const prefix = p.kind === 'card' ? 'Pista' : 'Ese arreglo no funciona';
         this.feedback?.setColor(BAD).setText(`${prefix}: ${out.text}`);
         return;
@@ -85,6 +87,8 @@ export class EncounterScene extends Phaser.Scene {
     this.list?.destroy();
     this.list = null;
     this.feedback?.destroy();
+    // Defensa atravesada = medio; arreglo correcto (la vulnerabilidad se estrella) = grande.
+    feedback(this, enc ? 'medium' : 'large', W / 2, 330);
     const s = getSession();
     const audioId = enc
       ? `enc:${s.level.id}:${enc.id}`
