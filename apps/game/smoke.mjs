@@ -1,9 +1,9 @@
-// Smoke test de la rebanada vertical: juega A05 completo solo con el teclado (sin tocar el estado
+// Smoke test de la rebanada vertical: juega un nivel completo (4º argumento: 1, 2 o 3) solo con el teclado (sin tocar el estado
 // interno) y falla ante cualquier error de consola. Uso: node smoke.mjs <url> [rutaChromium] [carpetaCapturas]
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 
-const [url, exe, outDir = 'smoke-out'] = process.argv.slice(2);
+const [url, exe, outDir = 'smoke-out', levelKey = '1'] = process.argv.slice(2);
 if (!url) throw new Error('uso: node smoke.mjs <url> [rutaChromium] [carpetaCapturas]');
 mkdirSync(outDir, { recursive: true });
 
@@ -20,6 +20,7 @@ const scene = () =>
   page.evaluate(() => window.game.scene.getScenes(true).map((s) => s.sys.settings.key)[0]);
 const settle = () => page.waitForTimeout(350);
 const seen = [];
+const checks = {};
 
 await page.goto(url);
 await page.waitForFunction(() => window.game?.isRunning, null, { timeout: 15000 });
@@ -39,10 +40,46 @@ while (current !== 'result' && steps++ < 80) {
       await settle();
       if ((await page.evaluate(() => window.game.scene.isActive('encounter'))) === false) break;
     }
+    // Panel modal: comprobaciones de accesibilidad (una vez, en el primer panel).
+    if (!checks.dialog) {
+      await page.waitForSelector('[role=dialog]', { timeout: 5000 });
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${outDir}/panel.png` });
+      const inside = () => page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'));
+      const before = await scene();
+      const focusStays = [];
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press('Tab');
+        focusStays.push(await inside());
+      }
+      await page.keyboard.press('ArrowDown'); // no debe llegar a la escena de abajo
+      const info = await page.evaluate(() => {
+        const d = document.querySelector('[role=dialog]');
+        const a = d.querySelector('a');
+        return {
+          modal: d.getAttribute('aria-modal'),
+          labelled: !!document.getElementById(d.getAttribute('aria-labelledby')),
+          linkRel: a?.rel ?? null,
+          linkHost: a ? new URL(a.href).host : null,
+          minFontPx: Math.min(
+            ...[...d.querySelectorAll('p,button,h2,a')].map((n) =>
+              parseFloat(getComputedStyle(n).fontSize),
+            ),
+          ),
+          scripts: d.querySelectorAll('script').length,
+        };
+      });
+      checks.dialog = {
+        ...info,
+        focusTrapped: focusStays.every(Boolean),
+        sceneUnchanged: (await scene()) === before,
+      };
+    }
     await page.screenshot({ path: `${outDir}/encounter-resolved-${steps}.png` });
   }
   await page.waitForTimeout(250);
-  await page.keyboard.press('Enter');
+  // En el menú, la tecla numérica elige el nivel (1 = A05, 2 = A01, 3 = A03).
+  await page.keyboard.press(current === 'menu' ? levelKey : 'Enter');
   await settle();
   current = await scene();
 }
@@ -64,8 +101,23 @@ const restarted =
   afterRestart.texts.some((t) => t.startsWith('Puntaje: 0   Errores: 0'));
 await browser.close();
 
-const ok = current === 'result' && restarted && errors.length === 0;
+const d = checks.dialog;
+const dialogOk =
+  d &&
+  d.modal === 'true' &&
+  d.labelled &&
+  d.focusTrapped &&
+  d.sceneUnchanged &&
+  d.minFontPx >= 18 &&
+  d.scripts === 0 &&
+  (d.linkRel?.includes('noopener') ?? false) &&
+  /owasp\.org$/.test(d.linkHost ?? '');
+const ok = current === 'result' && restarted && errors.length === 0 && Boolean(dialogOk);
 console.log(
-  JSON.stringify({ finalScene: current, restarted, scenesSeen: seen, steps, errors, ok }, null, 2),
+  JSON.stringify(
+    { finalScene: current, restarted, scenesSeen: seen, steps, errors, dialog: checks.dialog, ok },
+    null,
+    2,
+  ),
 );
 process.exit(ok ? 0 : 1);
