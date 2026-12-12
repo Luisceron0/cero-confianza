@@ -123,6 +123,17 @@ describe('todos los niveles registrados', () => {
   }
 });
 
+describe('nivel sin pasada de defensa (a03)', () => {
+  it('termina al acabar el ataque y no pide arreglos', () => {
+    const lvl = LEVELS['a03']!;
+    expect(lvl.fixes).toHaveLength(0);
+    const moves = playOptimal(5, 0, lvl);
+    expect(moves.every((m) => m.kind === 'card')).toBe(true);
+    expect(replay(lvl, 5, moves).phase).toBe('done');
+    expect(score(5, moves, 'a03').score).toBe(500);
+  });
+});
+
 describe('puntaje', () => {
   it('partida perfecta: 6 decisiones puntuadas (la de enseñanza no cuenta)', () => {
     const r = score(7, playOptimal(7), 'a05');
