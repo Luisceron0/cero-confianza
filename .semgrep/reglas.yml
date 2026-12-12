@@ -1,0 +1,50 @@
+rules:
+  - id: cc-no-math-random-en-core
+    languages: [typescript]
+    severity: ERROR
+    message: El núcleo debe ser determinista; usa el PRNG con semilla (ADR-003).
+    paths:
+      include: ['packages/core/**']
+    pattern: Math.random()
+
+  - id: cc-no-date-now-en-core
+    languages: [typescript]
+    severity: ERROR
+    message: El núcleo no puede depender del reloj (ADR-003).
+    paths:
+      include: ['packages/core/**']
+    pattern-either:
+      - pattern: Date.now()
+      - pattern: new Date()
+
+  - id: cc-no-puntaje-del-cliente
+    languages: [typescript]
+    severity: ERROR
+    message: Nunca guardes el puntaje enviado por el cliente; recalcúlalo (RF-006).
+    paths:
+      include: ['apps/api/**']
+    pattern-either:
+      - pattern: '{ ..., score: $BODY.score, ... }'
+      - pattern: $X.score = $BODY.score
+
+  - id: cc-no-innerhtml
+    languages: [typescript]
+    severity: ERROR
+    message: No insertes HTML; dibuja alias y textos como texto (T6).
+    pattern-either:
+      - pattern: $EL.innerHTML = $V
+      - pattern: $EL.insertAdjacentHTML(...)
+
+  - id: cc-comparacion-token-tiempo-constante
+    languages: [typescript]
+    severity: WARNING
+    message: Compara firmas con crypto.timingSafeEqual, no con === (T3).
+    paths:
+      include: ['apps/api/**']
+    patterns:
+      - pattern-either:
+          - pattern: $SIG === $EXPECTED
+          - pattern: $SIG == $EXPECTED
+      - metavariable-regex:
+          metavariable: $SIG
+          regex: (?i).*(sig|hmac|token|mac).*
