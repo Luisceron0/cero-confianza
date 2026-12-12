@@ -106,6 +106,9 @@ async function submitScore(req: Request, d: Deps): Promise<Response> {
     throw e;
   }
 
+  // `points` sale solo del rejuego en el servidor; el cuerpo del cliente no aporta ningún puntaje.
+  const { score: points, turns } = result;
+
   // Uso único: la escritura condicional decide; reenvío o carrera → 409.
   if (!(await d.store.consumeSession(t.sid, now))) {
     return reject(errors.sessionUsed(), 'session_reused');
@@ -114,12 +117,12 @@ async function submitScore(req: Request, d: Deps): Promise<Response> {
     levelId: t.lvl,
     sessionId: t.sid,
     alias: body.alias,
-    score: result.score,
-    turns: result.turns,
+    score: points,
+    turns,
     createdAt: now,
   });
-  const rank = await d.store.rankOf(t.lvl, result.score);
-  return { status: 200, body: { score: result.score, rank } };
+  const rank = await d.store.rankOf(t.lvl, points);
+  return { status: 200, body: { score: points, rank } };
 }
 
 async function leaderboard(levelId: string, d: Deps): Promise<Response> {

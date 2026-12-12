@@ -75,14 +75,15 @@ export class DynamoStore implements Store {
   }
 
   async putScore(s: ScoreRecord) {
+    const { score: points } = s;
     await this.db.send(
       new PutCommand({
         TableName: this.table,
         Item: {
           pk: `LEVEL#${s.levelId}`,
-          sk: scoreSortKey(s.score, s.sessionId),
+          sk: scoreSortKey(points, s.sessionId),
           alias: s.alias,
-          score: s.score,
+          score: points,
           turns: s.turns,
           createdAt: s.createdAt,
         },
