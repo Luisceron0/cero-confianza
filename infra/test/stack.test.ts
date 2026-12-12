@@ -37,7 +37,7 @@ const actionsOf = (sts: Statement[]) =>
 const entry = fileURLToPath(new URL('../../apps/api/src/lambda.ts', import.meta.url));
 const askEntry = fileURLToPath(new URL('../../apps/api/src/ask-lambda.ts', import.meta.url));
 
-function synth(apiHost?: string, tutor = true) {
+function synth(apiHost?: string, tutor = true, budgetEmail?: string) {
   const dir = mkdtempSync(join(tmpdir(), 'site-'));
   writeFileSync(join(dir, 'index.html'), '<!doctype html>');
   const stack = new GameStack(new App(), 'T', {
@@ -47,6 +47,7 @@ function synth(apiHost?: string, tutor = true) {
     askEntry,
     tutor,
     ...(apiHost ? { apiHost } : {}),
+    ...(budgetEmail ? { budgetEmail } : {}),
   });
   return Template.fromStack(stack);
 }
@@ -251,5 +252,24 @@ describe('GameStack', () => {
     const json = JSON.stringify(t.toJSON());
     expect(json).not.toMatch(/AKIA[0-9A-Z]{16}/);
     t.resourceCountIs('AWS::SecretsManager::Secret', 0);
+  });
+});
+
+describe('GameStack: presupuesto', () => {
+  it('sin correo no crea presupuesto', () => {
+    synth().resourceCountIs('AWS::Budgets::Budget', 0);
+  });
+
+  it('con correo: tope de 50 USD y avisos a 10, 25 y 40 USD más previsión', () => {
+    const t = synth(undefined, true, 'aviso@example.com');
+    t.hasResourceProperties('AWS::Budgets::Budget', {
+      Budget: { BudgetLimit: { Amount: 50, Unit: 'USD' }, BudgetType: 'COST' },
+    });
+    const b = Object.values(t.findResources('AWS::Budgets::Budget'))[0] as {
+      Properties: { NotificationsWithSubscribers: { Notification: { Threshold: number } }[] };
+    };
+    expect(b.Properties.NotificationsWithSubscribers.map((n) => n.Notification.Threshold)).toEqual([
+      10, 25, 40, 50,
+    ]);
   });
 });

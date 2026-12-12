@@ -19,6 +19,9 @@ new GameStack(app, 'CeroConfianza', {
   ...(app.node.tryGetContext('tutorModelId')
     ? { tutorModelId: String(app.node.tryGetContext('tutorModelId')) }
     : {}),
+  ...(app.node.tryGetContext('budgetEmail')
+    ? { budgetEmail: String(app.node.tryGetContext('budgetEmail')) }
+    : {}),
   ...(app.node.tryGetContext('apiHost')
     ? { apiHost: String(app.node.tryGetContext('apiHost')) }
     : {}),

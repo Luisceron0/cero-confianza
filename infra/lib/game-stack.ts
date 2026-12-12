@@ -1,5 +1,6 @@
 import { CfnOutput, Duration, Fn, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
 import * as bedrock from 'aws-cdk-lib/aws-bedrock';
+import * as budgets from 'aws-cdk-lib/aws-budgets';
 import * as apigw from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
@@ -29,6 +30,11 @@ export interface GameStackProps extends StackProps {
   tutor?: boolean;
   /** Modelo del tutor; confirmar el id exacto con el spike S2. */
   tutorModelId?: string;
+  /**
+   * Correo para los avisos del presupuesto (tope de gasto del proyecto: 50 USD de los créditos).
+   * Va por contexto (`-c budgetEmail=...`) para no dejarlo en el repo público.
+   */
+  budgetEmail?: string;
   /** Entrada de la Lambda del tutor. */
   askEntry?: string;
 }
@@ -348,6 +354,33 @@ export class GameStack extends Stack {
       ]);
     }
     new cloudwatch.Dashboard(this, 'Dashboard', { dashboardName: 'cero-confianza', widgets: rows });
+
+    if (props.budgetEmail) {
+      const notify = (threshold: number, type: 'ACTUAL' | 'FORECASTED') => ({
+        notification: {
+          notificationType: type,
+          comparisonOperator: 'GREATER_THAN',
+          thresholdType: 'ABSOLUTE_VALUE',
+          threshold,
+        },
+        subscribers: [{ subscriptionType: 'EMAIL', address: props.budgetEmail as string }],
+      });
+      // 50 USD es el máximo que el proyecto se permite; el resto de créditos queda de contingencia.
+      new budgets.CfnBudget(this, 'Presupuesto', {
+        budget: {
+          budgetName: 'cero-confianza-tope-50',
+          budgetType: 'COST',
+          timeUnit: 'MONTHLY',
+          budgetLimit: { amount: 50, unit: 'USD' },
+        },
+        notificationsWithSubscribers: [
+          notify(10, 'ACTUAL'),
+          notify(25, 'ACTUAL'),
+          notify(40, 'ACTUAL'),
+          notify(50, 'FORECASTED'),
+        ],
+      });
+    }
 
     new CfnOutput(this, 'SiteUrl', { value: `https://${distribution.distributionDomainName}` });
     new CfnOutput(this, 'ApiUrl', { value: api.apiEndpoint });
