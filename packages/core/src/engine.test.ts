@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import {
+  InvalidMoveError,
+  MAX_MOVES,
+  newGame,
+  replay,
+  step,
+  stateHash,
+  type Move,
+} from './engine.js';
+import { LEVELS } from './levels.js';
+import { score } from './score.js';
+
+const level = LEVELS['a05']!;
+
+/** Juega eligiendo siempre la opción correcta; `mistakes` errores previos por decisión. */
+function playOptimal(seed: number, mistakes = 0): Move[] {
+  const moves: Move[] = [];
+  let state = newGame(level, seed);
+  while (state.pending) {
+    const p = state.pending;
+    const wrong: string[] = [];
+    let right = '';
+    if (p.kind === 'card') {
+      const enc = level.encounters.find((e) => e.id === p.refId)!;
+      for (const c of enc.cards) {
+        if (c.effect.kind === 'breach') right = c.id;
+        else wrong.push(c.id);
+      }
+    } else {
+      const fix = level.fixes.find((f) => f.id === p.refId)!;
+      for (const o of fix.options) {
+        if (o.correct) right = o.id;
+        else wrong.push(o.id);
+      }
+    }
+    const picks = [...wrong.slice(0, mistakes), right];
+    for (const id of picks) {
+      const m: Move = { kind: p.kind, id };
+      moves.push(m);
+      state = step(level, state, m).state;
+    }
+  }
+  return moves;
+}
+
+describe('motor determinista', () => {
+  it('misma semilla + mismas jugadas = mismo hash de estado final', () => {
+    const moves = playOptimal(1234, 1);
+    const a = replay(level, 1234, moves);
+    const b = replay(level, 1234, moves);
+    expect(a.phase).toBe('done');
+    expect(stateHash(a)).toBe(stateHash(b));
+  });
+  it('la semilla cambia el orden de las cartas', () => {
+    const orders = new Set<string>();
+    for (let s = 0; s < 20; s++) orders.add(newGame(level, s).pending!.order.join(','));
+    expect(orders.size).toBeGreaterThan(1);
+  });
+  it('el estado es JSON puro (serializable)', () => {
+    const s = newGame(level, 5);
+    expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+  });
+  it('recorre ataque y luego defensa y termina', () => {
+    const moves = playOptimal(9);
+    // 5 cartas + 2 arreglos
+    expect(moves.map((m) => m.kind)).toEqual([
+      'card',
+      'card',
+      'card',
+      'card',
+      'card',
+      'fix',
+      'fix',
+    ]);
+    expect(replay(level, 9, moves).phase).toBe('done');
+  });
+  it('un error descarta la carta, resta y deja repetir el tramo', () => {
+    const s0 = newGame(level, 11);
+    const p = s0.pending!;
+    const enc = level.encounters.find((e) => e.id === p.refId)!;
+    const bounce = enc.cards.find((c) => c.effect.kind === 'bounce')!;
+    const { state, outcome } = step(level, s0, { kind: 'card', id: bounce.id });
+    expect(outcome.correct).toBe(false);
+    expect(outcome.text.length).toBeGreaterThan(0);
+    expect(state.nodeId).toBe(s0.nodeId);
+    expect(state.pending!.disabled).toEqual([bounce.id]);
+    expect(() => step(level, state, { kind: 'card', id: bounce.id })).toThrow(InvalidMoveError);
+  });
+  it('el encuentro de enseñanza no resta ni suma', () => {
+    const s0 = newGame(level, 11);
+    const enc = level.encounters.find((e) => e.id === s0.pending!.refId)!;
+    expect(enc.teaching).toBe(true);
+    const bounce = enc.cards.find((c) => c.effect.kind === 'bounce')!;
+    const { state } = step(level, s0, { kind: 'card', id: bounce.id });
+    expect(state.errors).toBe(0);
+    const right = enc.cards.find((c) => c.effect.kind === 'breach')!;
+    expect(step(level, state, { kind: 'card', id: right.id }).state.scored).toBe(0);
+  });
+  it('rechaza jugadas inválidas', () => {
+    const s0 = newGame(level, 3);
+    expect(() => step(level, s0, { kind: 'fix', id: 'x' })).toThrow(InvalidMoveError);
+    expect(() => step(level, s0, { kind: 'card', id: 'no-existe' })).toThrow(InvalidMoveError);
+    const done = replay(level, 3, playOptimal(3));
+    expect(() => step(level, done, { kind: 'card', id: 'x' })).toThrow(InvalidMoveError);
+  });
+  it('rechaza más de 500 jugadas', () => {
+    const many = Array.from({ length: MAX_MOVES + 1 }, () => ({ kind: 'card', id: 'x' }) as Move);
+    expect(() => replay(level, 1, many)).toThrow(InvalidMoveError);
+  });
+});
+
+describe('puntaje', () => {
+  it('partida perfecta: 6 decisiones puntuadas (la de enseñanza no cuenta)', () => {
+    const r = score(7, playOptimal(7), 'a05');
+    expect(r.errors).toBe(0);
+    expect(r.correct).toBe(6);
+    expect(r.score).toBe(600);
+  });
+  it('cada error resta; el puntaje no baja de cero', () => {
+    const r = score(7, playOptimal(7, 2), 'a05');
+    expect(r.errors).toBeGreaterThan(0);
+    expect(r.score).toBe(600 - 40 * r.errors);
+    const worst = score(7, playOptimal(7, 3), 'a05');
+    expect(worst.score).toBeGreaterThanOrEqual(0);
+  });
+  it('es puro: cliente y servidor obtienen lo mismo', () => {
+    const moves = playOptimal(77, 1);
+    expect(score(77, moves, 'a05')).toEqual(score(77, moves, 'a05'));
+  });
+  it('rechaza partida incompleta y nivel desconocido (incluido __proto__)', () => {
+    expect(() => score(1, playOptimal(1).slice(0, 3), 'a05')).toThrow(InvalidMoveError);
+    expect(() => score(1, [], 'zzz')).toThrow(InvalidMoveError);
+    expect(() => score(1, [], '__proto__')).toThrow(InvalidMoveError);
+    expect(() => score(1, [], 'constructor')).toThrow(InvalidMoveError);
+  });
+});
