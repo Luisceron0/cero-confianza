@@ -97,3 +97,27 @@ body {
   color: #b7bdd0;
   font-size: 1.15rem;
 }
+
+.dialog label {
+  display: block;
+  margin-bottom: 8px;
+}
+.dialog input {
+  font: inherit;
+  color: #f2f2f2;
+  background: #14161f;
+  border: 2px solid #56607f;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-right: 12px;
+}
+.dialog input:focus-visible {
+  outline: 4px solid #ffd166;
+  outline-offset: 3px;
+}
+.dialog ol {
+  margin: 12px 0;
+  padding-left: 2em;
+  max-height: 30vh;
+  overflow-y: auto;
+}

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { choose, currentScore, getSession } from '../session.js';
 import { ACCENT, BAD, BG, MUTED, SIZE_BODY, style, TEXT, W } from '../theme.js';
+import { apiEnabled, ask } from '../api.js';
 import { audioUrlFor } from '../audio.js';
 import { openPanel, type PanelOptions } from '../overlay.js';
 import { createChoiceList, footer, type ChoiceList } from '../ui.js';
@@ -111,6 +112,9 @@ export class EncounterScene extends Phaser.Scene {
         onClose: next,
       };
       if (source) opts.source = source;
+      const token = s.token;
+      const nodeId = s.state.nodeId;
+      if (token && enc && apiEnabled) opts.ask = (q) => ask(token, nodeId, q);
       if (audioUrl) opts.audioUrl = audioUrl;
       // Si la escena cambió mientras se cargaba el audio, no se abre un panel huérfano.
       if (this.scene.isActive()) openPanel(opts);

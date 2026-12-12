@@ -1,4 +1,5 @@
 // Estado de la partida en un módulo puro: las escenas lo leen y dibujan, nunca lo guardan.
+import { createSession } from './api.js';
 import {
   LEVELS,
   newGame,
@@ -14,6 +15,8 @@ export interface Session {
   level: Level;
   state: GameState;
   moves: Move[];
+  /** Token HMAC de la sesión del servidor; ausente en modo local (sin ranking ni tutor). */
+  token?: string;
 }
 
 let current: Session | null = null;
@@ -28,6 +31,14 @@ export function startSession(levelId: string, seed: number = randomSeed()): Sess
   if (!level) throw new Error(`nivel desconocido: ${levelId}`);
   current = { level, state: newGame(level, seed), moves: [] };
   return current;
+}
+
+/** Inicia la partida con semilla y token del servidor si hay API; si no, en modo local. */
+export async function startSessionOnline(levelId: string): Promise<Session> {
+  const server = await createSession(levelId);
+  const s = startSession(levelId, server?.seed);
+  if (server) s.token = server.token;
+  return s;
 }
 
 export function getSession(): Session {

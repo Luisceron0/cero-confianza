@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { LEVELS } from '@cero-confianza/core';
-import { startSession } from '../session.js';
+import { startSessionOnline } from '../session.js';
 import { ACCENT, BG, MUTED, SIZE_BODY, SIZE_TITLE, style, TEXT, W } from '../theme.js';
 import { createChoiceList, footer } from '../ui.js';
 
@@ -29,11 +29,15 @@ export class MenuScene extends Phaser.Scene {
     const items = levels.map((l) => ({
       label: `${l.owaspCategory} — ${l.title}${l.fixes.length === 0 ? ' (solo pasada de ataque)' : ''}`,
     }));
+    let starting = false;
+    const status = this.add.text(W / 2, 600, '', style(SIZE_BODY, MUTED)).setOrigin(0.5);
     createChoiceList(this, items, { x: 120, y: 270, width: W - 240 }, (i) => {
       const level = levels[i];
-      if (!level) return;
-      startSession(level.id);
-      this.scene.start('map');
+      if (!level || starting) return;
+      starting = true;
+      status.setText('Conectando…');
+      // Con API: semilla y token del servidor. Sin API o si falla: modo local, el juego sigue.
+      void startSessionOnline(level.id).then(() => this.scene.start('map'));
     });
     footer(this, 'Flechas o números para elegir · Enter o Espacio para confirmar.');
   }
