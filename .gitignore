@@ -5,6 +5,7 @@ CLAUDE.md
 tasks/
 docs/
 .local/
+cero-confianza-SRS.md
 # ------------------------------------------------------------------------------------------
 node_modules/
 dist/
