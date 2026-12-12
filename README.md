@@ -59,7 +59,8 @@ flowchart LR
 ## Resultados medidos / Measured results
 
 - Bundle del juego: 394 KB comprimido (gzip), medido con `vite build`. / Game bundle: 394 KB gzipped, measured with `vite build`.
-- _Pendiente: prueba de juego (quiz antes/después), tiempo a la primera lección, costo por 1.000 jugadores. / Pending: playtest (pre/post quiz), time to first lesson, cost per 1,000 players._
+- Tiempo a la primera lección (primer panel educativo, solo con teclado): 4,5–5,0 s en 3 corridas con red 4G simulada (1,6 Mbps, 150 ms) y CPU 4× más lenta; el lienzo aparece a los 2,7–2,8 s y se transfieren 386 KB. Es una cota superior: incluye esperas fijas del script. Método: `apps/game/perf.mjs`. / Time to first lesson: 4.5–5.0 s over 3 runs on simulated 4G and 4× CPU slowdown; canvas at 2.7–2.8 s, 386 KB transferred; an upper bound including scripted waits. Method: `apps/game/perf.mjs`.
+- _Pendiente: prueba de juego (quiz antes/después), costo por 1.000 jugadores. / Pending: playtest (pre/post quiz), cost per 1,000 players._
 
 ## Desarrollo local / Local development
 
