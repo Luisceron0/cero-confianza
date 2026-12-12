@@ -5,7 +5,8 @@
   "workspaces": [
     "packages/*",
     "apps/*",
-    "infra"
+    "infra",
+    "scripts"
   ],
   "engines": {
     "node": ">=22.12.0"

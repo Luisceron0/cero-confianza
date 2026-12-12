@@ -1,0 +1,18 @@
+{
+  "name": "@cero-confianza/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "audio": "esbuild src/audio-cli.ts --bundle --platform=node --format=esm --target=node24 --external:@aws-sdk/* --log-level=warning --outfile=dist/audio.mjs && node dist/audio.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@cero-confianza/core": "0.0.0",
+    "@aws-sdk/client-polly": "3.1189.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
