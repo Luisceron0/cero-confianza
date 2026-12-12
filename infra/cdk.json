@@ -1,0 +1,5 @@
+{
+  "app": "node bin/app.ts",
+  "watch": { "exclude": ["cdk.out", "node_modules"] },
+  "context": { "@aws-cdk/core:checkSecretUsage": true }
+}

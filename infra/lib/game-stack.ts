@@ -1,0 +1,234 @@
+import { CfnOutput, Duration, Fn, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
+import * as apigw from 'aws-cdk-lib/aws-apigatewayv2';
+import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
+import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
+import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
+import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
+import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import * as iam from 'aws-cdk-lib/aws-iam';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
+import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
+import * as logs from 'aws-cdk-lib/aws-logs';
+import * as s3 from 'aws-cdk-lib/aws-s3';
+import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
+import type { Construct } from 'constructs';
+
+export interface GameStackProps extends StackProps {
+  /** Carpeta con el build del juego (apps/game/dist). */
+  siteAssetPath: string;
+  /** Entrada de la Lambda del ranking. */
+  apiEntry: string;
+  /**
+   * Segunda pasada: host exacto de la API (`<id>.execute-api.us-east-1.amazonaws.com`).
+   * Sin él, connect-src admite el comodín de la región (solo mientras se conoce el id de la API:
+   * la API necesita el dominio de CloudFront para su CORS y la CSP necesita el de la API).
+   */
+  apiHost?: string;
+}
+
+/** Nombre del parámetro SecureString con la clave HMAC; se crea FUERA de CDK (CloudFormation no crea SecureString). */
+export const HMAC_PARAM = '/cero-confianza/hmac-key';
+
+export class GameStack extends Stack {
+  constructor(scope: Construct, id: string, props: GameStackProps) {
+    super(scope, id, props);
+    const region = this.region;
+
+    // ---------- Hosting: S3 privado + CloudFront con OAC ----------
+    const siteBucket = new s3.Bucket(this, 'SiteBucket', {
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      removalPolicy: RemovalPolicy.DESTROY, // jam de 3 días: `cdk destroy` limpia todo
+      autoDeleteObjects: true,
+    });
+
+    const connectSrc = props.apiHost
+      ? `'self' https://${props.apiHost}`
+      : `'self' https://*.execute-api.${region}.amazonaws.com`;
+    const csp = [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self'",
+      "img-src 'self' data: blob:",
+      "media-src 'self'",
+      `connect-src ${connectSrc}`,
+      "font-src 'self'",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "frame-ancestors 'none'",
+    ].join('; ');
+
+    const headers = new cloudfront.ResponseHeadersPolicy(this, 'Headers', {
+      securityHeadersBehavior: {
+        contentSecurityPolicy: { contentSecurityPolicy: csp, override: true },
+        strictTransportSecurity: {
+          accessControlMaxAge: Duration.days(365),
+          includeSubdomains: true,
+          override: true,
+        },
+        contentTypeOptions: { override: true },
+        referrerPolicy: {
+          referrerPolicy: cloudfront.HeadersReferrerPolicy.NO_REFERRER,
+          override: true,
+        },
+      },
+    });
+
+    const distribution = new cloudfront.Distribution(this, 'Cdn', {
+      defaultRootObject: 'index.html',
+      priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
+      defaultBehavior: {
+        origin: origins.S3BucketOrigin.withOriginAccessControl(siteBucket),
+        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        responseHeadersPolicy: headers,
+        compress: true,
+      },
+    });
+
+    new s3deploy.BucketDeployment(this, 'DeploySite', {
+      sources: [s3deploy.Source.asset(props.siteAssetPath)],
+      destinationBucket: siteBucket,
+      distribution,
+      distributionPaths: ['/*'],
+    });
+
+    // ---------- Datos ----------
+    const table = new dynamodb.Table(this, 'Table', {
+      partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING },
+      sortKey: { name: 'sk', type: dynamodb.AttributeType.STRING },
+      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      timeToLiveAttribute: 'ttl',
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
+
+    // ---------- Lambda del ranking ----------
+    const fn = new NodejsFunction(this, 'ApiFn', {
+      entry: props.apiEntry,
+      handler: 'handler',
+      runtime: lambda.Runtime.NODEJS_24_X,
+      architecture: lambda.Architecture.ARM_64,
+      memorySize: 256,
+      timeout: Duration.seconds(10),
+      logGroup: new logs.LogGroup(this, 'ApiLogs', {
+        retention: logs.RetentionDays.ONE_WEEK, // acota el costo de CloudWatch Logs
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
+      environment: { TABLE_NAME: table.tableName, HMAC_PARAM_NAME: HMAC_PARAM },
+      bundling: { minify: true, sourceMap: false, target: 'node24' },
+    });
+    // Mínimo privilegio: solo las acciones que usa el código, sobre su tabla y su parámetro.
+    fn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:Query'],
+        resources: [table.tableArn],
+      }),
+    );
+    fn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ['ssm:GetParameter'],
+        resources: [
+          this.formatArn({
+            service: 'ssm',
+            resource: 'parameter',
+            resourceName: HMAC_PARAM.slice(1),
+          }),
+        ],
+      }),
+    );
+
+    // ---------- API ----------
+    const api = new apigw.HttpApi(this, 'Api', {
+      corsPreflight: {
+        allowOrigins: [`https://${distribution.distributionDomainName}`],
+        allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST],
+        allowHeaders: ['content-type'],
+        maxAge: Duration.hours(1),
+      },
+    });
+    const integration = new HttpLambdaIntegration('ApiIntegration', fn);
+    api.addRoutes({ path: '/sessions', methods: [apigw.HttpMethod.POST], integration });
+    api.addRoutes({ path: '/scores', methods: [apigw.HttpMethod.POST], integration });
+    api.addRoutes({ path: '/leaderboard/{levelId}', methods: [apigw.HttpMethod.GET], integration });
+
+    // Throttling por ruta (los valores acotan el costo y el abuso: SRS RF-006, T7).
+    const stage = api.defaultStage?.node.defaultChild as apigw.CfnStage;
+    stage.defaultRouteSettings = { throttlingRateLimit: 10, throttlingBurstLimit: 20 };
+    // routeSettings es un objeto sin tipar en el L1: CloudFormation exige claves en PascalCase.
+    stage.routeSettings = {
+      'POST /sessions': { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
+      'POST /scores': { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
+      'GET /leaderboard/{levelId}': { ThrottlingRateLimit: 10, ThrottlingBurstLimit: 20 },
+    };
+
+    // ---------- Observabilidad ----------
+    const alarmCfg = {
+      evaluationPeriods: 1,
+      threshold: 1,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+    };
+    new cloudwatch.Alarm(this, 'Api5xx', {
+      ...alarmCfg,
+      alarmDescription: 'La API devolvió errores 5xx',
+      metric: api.metricServerError({ period: Duration.minutes(5), statistic: 'Sum' }),
+    });
+    new cloudwatch.Alarm(this, 'LambdaThrottles', {
+      ...alarmCfg,
+      alarmDescription: 'La Lambda del ranking fue limitada (throttles)',
+      metric: fn.metricThrottles({ period: Duration.minutes(5), statistic: 'Sum' }),
+    });
+
+    const ns = 'CeroConfianza';
+    const m = (name: string, stat = 'Sum', dims?: Record<string, string>) =>
+      new cloudwatch.Metric({
+        namespace: ns,
+        metricName: name,
+        statistic: stat,
+        period: Duration.minutes(5),
+        ...(dims ? { dimensionsMap: dims } : {}),
+      });
+    // Motivos de rechazo = códigos de ApiError y de rejuego; acotados para no pasar de 10 métricas.
+    const reasons = [
+      'bad_signature',
+      'session_reused',
+      'session_unavailable',
+      'replay_invalid',
+      'payload_too_large',
+      'bad_request',
+    ];
+    new cloudwatch.Dashboard(this, 'Dashboard', {
+      dashboardName: 'cero-confianza',
+      widgets: [
+        [
+          new cloudwatch.GraphWidget({
+            title: 'Partidas iniciadas y puntajes aceptados',
+            left: [m('SessionsStarted'), m('ScoresAccepted')],
+            width: 12,
+          }),
+          new cloudwatch.GraphWidget({
+            title: 'Rechazos antitrampas por motivo',
+            left: reasons.map((r) => m('ScoresRejected', 'Sum', { Reason: r })),
+            width: 12,
+          }),
+        ],
+        [
+          new cloudwatch.GraphWidget({
+            title: 'Latencia (p95, ms)',
+            left: [m('LatencyMs', 'p95')],
+            width: 12,
+          }),
+          new cloudwatch.GraphWidget({
+            title: 'Errores 5xx de la API',
+            left: [api.metricServerError({ period: Duration.minutes(5) })],
+            width: 12,
+          }),
+        ],
+      ],
+    });
+
+    new CfnOutput(this, 'SiteUrl', { value: `https://${distribution.distributionDomainName}` });
+    new CfnOutput(this, 'ApiUrl', { value: api.apiEndpoint });
+    new CfnOutput(this, 'ApiHost', { value: Fn.select(2, Fn.split('/', api.apiEndpoint)) });
+    new CfnOutput(this, 'HmacParameter', { value: HMAC_PARAM });
+  }
+}
