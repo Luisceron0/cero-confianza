@@ -123,14 +123,33 @@ describe('todos los niveles registrados', () => {
   }
 });
 
-describe('nivel sin pasada de defensa (a03)', () => {
+describe('nivel sin pasada de defensa', () => {
+  // El motor sigue admitiendo niveles solo de ataque (datos, no lógica por nivel): se prueba con a03 sin sus arreglos.
+  const base = LEVELS['a03']!;
+  const lvl = {
+    ...base,
+    fixes: [],
+    nodes: base.nodes.map((n) => ({
+      id: n.id,
+      name: n.name,
+      ...(n.encounterId ? { encounterId: n.encounterId } : {}),
+    })),
+  };
   it('termina al acabar el ataque y no pide arreglos', () => {
-    const lvl = LEVELS['a03']!;
-    expect(lvl.fixes).toHaveLength(0);
     const moves = playOptimal(5, 0, lvl);
     expect(moves.every((m) => m.kind === 'card')).toBe(true);
     expect(replay(lvl, 5, moves).phase).toBe('done');
-    expect(score(5, moves, 'a03').score).toBe(500);
+  });
+});
+
+describe('a03 con pasada de defensa', () => {
+  it('pide un arreglo en el nodo CI y puntúa la partida perfecta', () => {
+    const lvl = LEVELS['a03']!;
+    expect(lvl.fixes).toHaveLength(1);
+    const moves = playOptimal(5, 0, lvl);
+    expect(moves.some((m) => m.kind === 'fix')).toBe(true);
+    expect(replay(lvl, 5, moves).phase).toBe('done');
+    expect(score(5, moves, 'a03').errors).toBe(0);
   });
 });
 

@@ -13,11 +13,11 @@ Demo: _URL pendiente / pending_
 
 ## Niveles / Levels (OWASP Top 10:2025)
 
-| Nivel / Level                     | Categoría / Category                                                                                   |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| La comilla que cambió la consulta | A05 Inyección / Injection                                                                              |
-| La factura de otra persona        | A01 Control de acceso roto / Broken Access Control                                                     |
-| El paquete con nombre parecido    | A03 Fallas en la cadena de suministro / Software Supply Chain Failures (pasada de ataque / attack run) |
+| Nivel / Level                     | Categoría / Category                                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| La comilla que cambió la consulta | A05 Inyección / Injection                                                                                           |
+| La factura de otra persona        | A01 Control de acceso roto / Broken Access Control                                                                  |
+| El paquete con nombre parecido    | A03 Fallas en la cadena de suministro / Software Supply Chain Failures (ataque y defensa / attack and defense runs) |
 
 ## Cómo se juega / How it works
 
@@ -60,7 +60,7 @@ flowchart LR
 
 - Bundle del juego: 394 KB comprimido (gzip), medido con `vite build`. / Game bundle: 394 KB gzipped, measured with `vite build`.
 - Tiempo a la primera lección (primer panel educativo, solo con teclado): 4,5–5,0 s en 3 corridas con red 4G simulada (1,6 Mbps, 150 ms) y CPU 4× más lenta; el lienzo aparece a los 2,7–2,8 s y se transfieren 386 KB. Es una cota superior: incluye esperas fijas del script. Método: `apps/game/perf.mjs`. / Time to first lesson: 4.5–5.0 s over 3 runs on simulated 4G and 4× CPU slowdown; canvas at 2.7–2.8 s, 386 KB transferred; an upper bound including scripted waits. Method: `apps/game/perf.mjs`.
-- Costo estimado por 1.000 jugadores: ≈ 0,8 USD con uso típico del tutor (3 preguntas por jugador) y ≈ 6,7 USD en el máximo permitido (10 preguntas por nivel); el tutor domina el costo. Es una estimación con precios públicos de 2024–25 aún no contrastados con la página vigente. / Estimated cost per 1,000 players: ≈ USD 0.8 typical, ≈ USD 6.7 at the allowed maximum; the tutor dominates. An estimate using 2024–25 public prices, not yet checked against the current pricing page.
+- Costo estimado por 1.000 jugadores: ≈ 0,8 USD con uso típico del tutor (3 preguntas por jugador) y ≈ 6,6 USD en el máximo permitido (10 preguntas por nivel); el tutor domina el costo. Es una estimación con precios públicos de 2024–25 aún no contrastados con la página vigente. / Estimated cost per 1,000 players: ≈ USD 0.8 typical, ≈ USD 6.6 at the allowed maximum; the tutor dominates. An estimate using 2024–25 public prices, not yet checked against the current pricing page.
 - _Pendiente: prueba de juego (quiz antes/después). / Pending: playtest (pre/post quiz)._
 
 ## Desarrollo local / Local development

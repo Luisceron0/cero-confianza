@@ -7,19 +7,58 @@
   "startNodeId": "desarrollador",
   "finalNodeId": "produccion",
   "nodes": [
-    { "id": "desarrollador", "name": "Desarrollador", "encounterId": "enc-desarrollador" },
-    { "id": "gestor", "name": "Gestor de paquetes", "encounterId": "enc-gestor" },
-    { "id": "revision", "name": "Revisión", "encounterId": "enc-revision" },
-    { "id": "ci-scripts", "name": "CI: instalación", "encounterId": "enc-ci-scripts" },
-    { "id": "ci-token", "name": "CI: credenciales", "encounterId": "enc-ci-token" },
-    { "id": "produccion", "name": "Producción" }
+    {
+      "id": "desarrollador",
+      "name": "Desarrollador",
+      "encounterId": "enc-desarrollador"
+    },
+    {
+      "id": "gestor",
+      "name": "Gestor de paquetes",
+      "encounterId": "enc-gestor"
+    },
+    {
+      "id": "revision",
+      "name": "Revisión",
+      "encounterId": "enc-revision"
+    },
+    {
+      "id": "ci-scripts",
+      "name": "CI: instalación",
+      "encounterId": "enc-ci-scripts",
+      "fixId": "fix-ci"
+    },
+    {
+      "id": "ci-token",
+      "name": "CI: credenciales",
+      "encounterId": "enc-ci-token"
+    },
+    {
+      "id": "produccion",
+      "name": "Producción"
+    }
   ],
   "edges": [
-    { "from": "desarrollador", "to": "gestor" },
-    { "from": "gestor", "to": "revision" },
-    { "from": "revision", "to": "ci-scripts" },
-    { "from": "ci-scripts", "to": "ci-token" },
-    { "from": "ci-token", "to": "produccion" }
+    {
+      "from": "desarrollador",
+      "to": "gestor"
+    },
+    {
+      "from": "gestor",
+      "to": "revision"
+    },
+    {
+      "from": "revision",
+      "to": "ci-scripts"
+    },
+    {
+      "from": "ci-scripts",
+      "to": "ci-token"
+    },
+    {
+      "from": "ci-token",
+      "to": "produccion"
+    }
   ],
   "encounters": [
     {
@@ -36,7 +75,9 @@
         {
           "id": "nombre-parecido",
           "label": "Publicarte con un nombre casi idéntico al del paquete legítimo",
-          "effect": { "kind": "breach" }
+          "effect": {
+            "kind": "breach"
+          }
         },
         {
           "id": "nombre-exacto",
@@ -70,7 +111,9 @@
         {
           "id": "version-nueva",
           "label": "Publicar una versión nueva que el rango flotante aceptará sin avisar",
-          "effect": { "kind": "breach" }
+          "effect": {
+            "kind": "breach"
+          }
         },
         {
           "id": "misma-version",
@@ -96,12 +139,17 @@
       "weakness": "Sin análisis de dependencias",
       "whyFailed": "Nadie ve la dependencia nueva ni sus avisos.",
       "howItWorks": "Revisión de dependencias / SCA en cada PR y alertas (Dependabot).",
-      "source": { "label": "OWASP Top 10:2025", "url": "https://owasp.org/Top10/2025/" },
+      "source": {
+        "label": "OWASP Top 10:2025",
+        "url": "https://owasp.org/Top10/2025/"
+      },
       "cards": [
         {
           "id": "entrar-sin-ojos",
           "label": "Entrar como una dependencia nueva que nadie analiza",
-          "effect": { "kind": "breach" }
+          "effect": {
+            "kind": "breach"
+          }
         },
         {
           "id": "cambiar-app",
@@ -135,7 +183,9 @@
         {
           "id": "script-instalacion",
           "label": "Ejecutar tu código durante la instalación, con los permisos del CI",
-          "effect": { "kind": "breach" }
+          "effect": {
+            "kind": "breach"
+          }
         },
         {
           "id": "esperar-import",
@@ -169,7 +219,9 @@
         {
           "id": "leer-token",
           "label": "Leer el token del entorno del build y usarlo para publicar",
-          "effect": { "kind": "breach" }
+          "effect": {
+            "kind": "breach"
+          }
         },
         {
           "id": "buscar-en-codigo",
@@ -190,5 +242,39 @@
       ]
     }
   ],
-  "fixes": []
+  "fixes": [
+    {
+      "id": "fix-ci",
+      "source": {
+        "label": "OWASP NPM Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/NPM_Security_Cheat_Sheet.html"
+      },
+      "options": [
+        {
+          "id": "cadena-completa",
+          "label": "Lockfile + npm ci + ignore-scripts + revisión en el PR + tokens mínimos",
+          "correct": true,
+          "explanation": "Fijas lo que instalas, no ejecutas código ajeno al instalar, revisas lo que entra y limitas lo que un paquete podría robar."
+        },
+        {
+          "id": "solo-populares",
+          "label": "Usar solo paquetes populares, sin lockfile ni revisión",
+          "correct": false,
+          "explanation": "La popularidad no es un control: un nombre parecido o una cuenta comprometida también puede tenerla, y sin lockfile cada instalación puede cambiar."
+        },
+        {
+          "id": "ultima-version",
+          "label": "Actualizar todo a la última versión siempre",
+          "correct": false,
+          "explanation": "Una versión nueva puede ser justo la comprometida; sin revisión ni versiones fijas cambias estabilidad por exposición."
+        },
+        {
+          "id": "escanear-anual",
+          "label": "Escanear las dependencias solo una vez al año",
+          "correct": false,
+          "explanation": "Una dependencia comprometida puede entrar y actuar en días; el análisis debe ocurrir en cada cambio."
+        }
+      ]
+    }
+  ]
 }
