@@ -6,7 +6,8 @@
   "scripts": {
     "test": "vitest run --coverage",
     "typecheck": "tsc -p tsconfig.json",
-    "dev": "esbuild src/dev-server.ts --bundle --platform=node --format=esm --target=node24 --log-level=warning --outfile=dist/dev-server.mjs && node dist/dev-server.mjs"
+    "dev": "esbuild src/dev-server.ts --bundle --platform=node --format=esm --target=node24 --log-level=warning --outfile=dist/dev-server.mjs && node dist/dev-server.mjs",
+    "abuse": "esbuild src/abuse-check.ts --bundle --platform=node --format=esm --target=node24 --log-level=warning --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=dist/abuse-check.mjs && node dist/abuse-check.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "3.1189.0",
