@@ -8,27 +8,28 @@ import {
   stateHash,
   type Move,
 } from './engine.js';
+import type { Level } from './level.js';
 import { LEVELS } from './levels.js';
 import { score } from './score.js';
 
 const level = LEVELS['a05']!;
 
 /** Juega eligiendo siempre la opción correcta; `mistakes` errores previos por decisión. */
-function playOptimal(seed: number, mistakes = 0): Move[] {
+function playOptimal(seed: number, mistakes = 0, lvl: Level = level): Move[] {
   const moves: Move[] = [];
-  let state = newGame(level, seed);
+  let state = newGame(lvl, seed);
   while (state.pending) {
     const p = state.pending;
     const wrong: string[] = [];
     let right = '';
     if (p.kind === 'card') {
-      const enc = level.encounters.find((e) => e.id === p.refId)!;
+      const enc = lvl.encounters.find((e) => e.id === p.refId)!;
       for (const c of enc.cards) {
         if (c.effect.kind === 'breach') right = c.id;
         else wrong.push(c.id);
       }
     } else {
-      const fix = level.fixes.find((f) => f.id === p.refId)!;
+      const fix = lvl.fixes.find((f) => f.id === p.refId)!;
       for (const o of fix.options) {
         if (o.correct) right = o.id;
         else wrong.push(o.id);
@@ -38,7 +39,7 @@ function playOptimal(seed: number, mistakes = 0): Move[] {
     for (const id of picks) {
       const m: Move = { kind: p.kind, id };
       moves.push(m);
-      state = step(level, state, m).state;
+      state = step(lvl, state, m).state;
     }
   }
   return moves;
@@ -108,6 +109,18 @@ describe('motor determinista', () => {
     const many = Array.from({ length: MAX_MOVES + 1 }, () => ({ kind: 'card', id: 'x' }) as Move);
     expect(() => replay(level, 1, many)).toThrow(InvalidMoveError);
   });
+});
+
+describe('todos los niveles registrados', () => {
+  for (const lvl of Object.values(LEVELS)) {
+    it(`${lvl.id}: se completa, es repetible y el puntaje coincide`, () => {
+      const moves = playOptimal(31337, 1, lvl);
+      const a = replay(lvl, 31337, moves);
+      expect(a.phase).toBe('done');
+      expect(stateHash(a)).toBe(stateHash(replay(lvl, 31337, moves)));
+      expect(score(31337, moves, lvl.id).score).toBeGreaterThan(0);
+    });
+  }
 });
 
 describe('puntaje', () => {

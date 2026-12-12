@@ -1,0 +1,236 @@
+{
+  "id": "a01",
+  "owaspCategory": "A01:2025 Control de acceso roto",
+  "title": "La factura de otra persona",
+  "playerIs": "Una petición legítima de un usuario autenticado que cambia el identificador del recurso.",
+  "closing": "Autenticar no es autorizar. Cada petición, cada recurso, en el servidor.",
+  "startNodeId": "inicio-sesion",
+  "finalNodeId": "base-de-datos",
+  "nodes": [
+    { "id": "inicio-sesion", "name": "Inicio de sesión", "encounterId": "enc-inicio-sesion" },
+    { "id": "interfaz", "name": "Interfaz", "encounterId": "enc-interfaz" },
+    { "id": "identificadores", "name": "Identificadores", "encounterId": "enc-identificadores" },
+    { "id": "middleware", "name": "Middleware de autorización", "encounterId": "enc-middleware" },
+    {
+      "id": "controlador",
+      "name": "Controlador",
+      "encounterId": "enc-controlador",
+      "fixId": "fix-controlador"
+    },
+    { "id": "base-de-datos", "name": "Base de datos" }
+  ],
+  "edges": [
+    { "from": "inicio-sesion", "to": "interfaz" },
+    { "from": "interfaz", "to": "identificadores" },
+    { "from": "identificadores", "to": "middleware" },
+    { "from": "middleware", "to": "controlador" },
+    { "from": "controlador", "to": "base-de-datos" }
+  ],
+  "encounters": [
+    {
+      "id": "enc-inicio-sesion",
+      "defenseName": "Autenticación",
+      "weakness": "Funciona bien",
+      "whyFailed": "Autenticar dice quién eres, no qué puedes ver.",
+      "howItWorks": "Mantener: autenticación correcta.",
+      "source": {
+        "label": "OWASP Authorization Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+      },
+      "cards": [
+        {
+          "id": "sesion-legitima",
+          "label": "Iniciar sesión con tu propia cuenta legítima",
+          "effect": { "kind": "breach" }
+        },
+        {
+          "id": "adivinar-clave",
+          "label": "Adivinar la contraseña de otra persona",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Aquí la autenticación funciona bien: no necesitas romperla, ya eres un usuario válido."
+          }
+        },
+        {
+          "id": "evitar-login",
+          "label": "Intentar avanzar sin iniciar sesión",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Sin sesión el sistema no te deja pasar: entra como usuario legítimo."
+          }
+        }
+      ]
+    },
+    {
+      "id": "enc-interfaz",
+      "defenseName": "Botón oculto",
+      "weakness": "El botón de facturas ajenas está oculto",
+      "whyFailed": "Ocultar en la interfaz no impide pedir el recurso directamente.",
+      "howItWorks": "La interfaz refleja permisos; el servidor los hace cumplir.",
+      "source": {
+        "label": "OWASP Authorization Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+      },
+      "cards": [
+        {
+          "id": "pedir-directo",
+          "label": "Pedir el recurso directamente, aunque el botón no exista",
+          "effect": { "kind": "breach" }
+        },
+        {
+          "id": "buscar-boton",
+          "label": "Buscar el botón oculto en la pantalla",
+          "effect": {
+            "kind": "bounce",
+            "hint": "No necesitas la pantalla: el botón es solo interfaz, tú puedes pedir el recurso sin él."
+          }
+        },
+        {
+          "id": "esperar-boton",
+          "label": "Esperar a que el botón aparezca",
+          "effect": {
+            "kind": "bounce",
+            "hint": "No va a aparecer: la interfaz solo refleja permisos, no los hace cumplir."
+          }
+        }
+      ]
+    },
+    {
+      "id": "enc-identificadores",
+      "defenseName": "Identificadores secuenciales",
+      "weakness": "IDs secuenciales",
+      "whyFailed": "Facilitan adivinar, pero cambiar a UUID no es el control.",
+      "howItWorks": "La autorización por objeto es el control; los UUID solo dificultan la enumeración.",
+      "source": {
+        "label": "OWASP IDOR Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
+      },
+      "cards": [
+        {
+          "id": "cambiar-id",
+          "label": "Cambiar el identificador de tu petición por el de otro recurso",
+          "effect": { "kind": "breach" }
+        },
+        {
+          "id": "mismo-id",
+          "label": "Mantener el identificador de tu propio recurso",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Con tu propio identificador solo llegas a lo tuyo."
+          }
+        },
+        {
+          "id": "id-invalido",
+          "label": "Inventar un identificador con un formato imposible",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Un formato inválido se rechaza al validar; prueba con uno que sí pueda existir."
+          }
+        }
+      ]
+    },
+    {
+      "id": "enc-middleware",
+      "defenseName": "Comprobación de sesión",
+      "weakness": "Solo verifica \"¿hay sesión?\"",
+      "whyFailed": "Estar autenticado no autoriza a ver cualquier recurso.",
+      "howItWorks": "Denegar por defecto y verificar permisos en cada petición.",
+      "source": {
+        "label": "OWASP Authorization Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+      },
+      "cards": [
+        {
+          "id": "sesion-valida",
+          "label": "Presentar tu sesión válida: solo se comprueba que exista",
+          "effect": { "kind": "breach" }
+        },
+        {
+          "id": "sin-sesion",
+          "label": "Presentarte sin ninguna sesión",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Sin sesión sí te detienen: esta defensa comprueba justo eso."
+          }
+        },
+        {
+          "id": "pedir-rol",
+          "label": "Pedir que te traten como administrador",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Esta defensa no revisa roles: pedirlos no te hace avanzar."
+          }
+        }
+      ]
+    },
+    {
+      "id": "enc-controlador",
+      "defenseName": "Búsqueda por identificador",
+      "weakness": "Busca la factura solo por id",
+      "whyFailed": "No comprueba que la factura pertenezca al usuario (IDOR).",
+      "howItWorks": "Buscar por id y propietario/tenant de la sesión; si no coincide, 404.",
+      "source": {
+        "label": "OWASP IDOR Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
+      },
+      "cards": [
+        {
+          "id": "factura-ajena",
+          "label": "Pedir la factura de otra persona: se busca solo por identificador",
+          "effect": { "kind": "breach" }
+        },
+        {
+          "id": "factura-propia",
+          "label": "Pedir una de tus propias facturas",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Esa te corresponde: el sistema te la entrega y no pasa nada nuevo."
+          }
+        },
+        {
+          "id": "factura-inexistente",
+          "label": "Pedir una factura que no existe",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Una factura inexistente no devuelve datos de nadie."
+          }
+        }
+      ]
+    }
+  ],
+  "fixes": [
+    {
+      "id": "fix-controlador",
+      "source": {
+        "label": "OWASP IDOR Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html"
+      },
+      "options": [
+        {
+          "id": "verificar-propietario",
+          "label": "Verificar en el servidor que el recurso pertenece al usuario (o su organización), en cada petición; si no, responder 404",
+          "correct": true,
+          "explanation": "La autorización por objeto se hace en el servidor, en cada petición y para cada recurso."
+        },
+        {
+          "id": "ocultar-boton",
+          "label": "Ocultar el botón en el frontend",
+          "correct": false,
+          "explanation": "Ocultar en la interfaz no impide pedir el recurso directamente."
+        },
+        {
+          "id": "usar-uuid",
+          "label": "Cambiar los identificadores por UUID como única medida",
+          "correct": false,
+          "explanation": "Los UUID solo dificultan la enumeración: la autorización por objeto es el control."
+        },
+        {
+          "id": "confiar-userid",
+          "label": "Confiar en un userId enviado en el cuerpo o en una cabecera",
+          "correct": false,
+          "explanation": "Lo que envía el cliente lo controla quien ataca: la identidad sale de la sesión del servidor."
+        }
+      ]
+    }
+  ]
+}
