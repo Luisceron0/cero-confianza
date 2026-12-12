@@ -99,3 +99,25 @@ describe('DynamoStore', () => {
     expect(keys).toEqual([scoreSortKey(600, 'x'), scoreSortKey(300, 'x'), scoreSortKey(100, 'x')]);
   });
 });
+
+describe('DynamoStore.consumeAsk', () => {
+  it('contador atómico condicionado a la vigencia y al máximo', async () => {
+    const { db, sent } = fake();
+    expect(await new DynamoStore(db, 'T').consumeAsk('s1', 10, 7)).toBe(true);
+    const i = input(sent[0]);
+    expect(i['ConditionExpression']).toContain('askCount < :max');
+    expect(i['ConditionExpression']).toContain('expiresAt > :now');
+    expect(i['ExpressionAttributeValues']).toEqual({
+      ':zero': 0,
+      ':one': 1,
+      ':max': 10,
+      ':now': 7,
+    });
+  });
+  it('sin cupo = false; otro error se propaga', async () => {
+    const f = fake(() => new ConditionalCheckFailedException({ message: 'x', $metadata: {} }));
+    expect(await new DynamoStore(f.db, 'T').consumeAsk('s1', 10, 7)).toBe(false);
+    const b = fake(() => new Error('boom'));
+    await expect(new DynamoStore(b.db, 'T').consumeAsk('s1', 10, 7)).rejects.toThrow('boom');
+  });
+});

@@ -2,8 +2,11 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { LEVELS, score, InvalidMoveError } from '@cero-confianza/core';
 import { z } from 'zod';
 import { Alias } from './alias.js';
-import { ApiError, errors } from './errors.js';
+import { errors } from './errors.js';
+import { reject, run, type Request, type Response } from './http.js';
 import type { Store } from './store.js';
+
+export type { Request, Response } from './http.js';
 import { signToken, verifyToken } from './token.js';
 
 export const SESSION_TTL_MS = 30 * 60 * 1000;
@@ -29,20 +32,6 @@ export const realDeps = (store: Store, secret: Buffer): Deps => ({
   newSeed: () => randomBytes(4).readUInt32BE(0),
 });
 
-export interface Request {
-  method: string;
-  path: string;
-  /** Cuerpo crudo (texto). Los headers nunca llegan aquí: son input no confiable. */
-  body: string | undefined;
-}
-
-export interface Response {
-  status: number;
-  body: unknown;
-  /** Motivo de rechazo para métricas/logs (nunca contiene tokens ni jugadas). */
-  reason?: string;
-}
-
 const LevelId = z.string().regex(/^[a-z0-9-]{1,40}$/);
 const MoveSchema = z.object({
   kind: z.enum(['card', 'fix']),
@@ -66,7 +55,7 @@ function parseJson(raw: string | undefined): unknown {
   }
 }
 
-function parseBody<T>(schema: z.ZodType<T>, raw: string | undefined): T {
+export function parseBody<T>(schema: z.ZodType<T>, raw: string | undefined): T {
   const r = schema.safeParse(parseJson(raw));
   if (!r.success) {
     // Los 413 por jugadas de más se distinguen del resto de errores de forma.
@@ -77,7 +66,7 @@ function parseBody<T>(schema: z.ZodType<T>, raw: string | undefined): T {
   return r.data;
 }
 
-const levelOrNull = (id: string) => (Object.hasOwn(LEVELS, id) ? LEVELS[id] : undefined);
+export const levelOrNull = (id: string) => (Object.hasOwn(LEVELS, id) ? LEVELS[id] : undefined);
 
 async function createSession(req: Request, d: Deps): Promise<Response> {
   const { levelId } = parseBody(SessionBody, req.body);
@@ -138,39 +127,17 @@ async function leaderboard(levelId: string, d: Deps): Promise<Response> {
   return { status: 200, body: await d.store.top(levelId, LEADERBOARD_SIZE) };
 }
 
-function reject(e: ApiError, reason: string): Response {
-  return {
-    status: e.status,
-    body: { error: { code: e.code, message: e.message, requestId: '' } },
-    reason,
-  };
-}
-
-/** Enrutador puro: sin I/O propio, sin leer headers. Los errores llevan requestId al salir. */
-export async function handle(req: Request, d: Deps, requestId: string): Promise<Response> {
-  let res: Response;
-  try {
-    const m = /^\/leaderboard\/([^/]+)$/.exec(req.path);
-    if (req.method === 'POST' && req.path === '/sessions') res = await createSession(req, d);
-    else if (req.method === 'POST' && req.path === '/scores') res = await submitScore(req, d);
-    else if (req.method === 'GET' && m?.[1] !== undefined) res = await leaderboard(m[1], d);
-    else throw errors.notFound();
-  } catch (e) {
-    if (e instanceof ApiError) {
-      res = reject(e, e.code);
-    } else {
-      d.logError?.(e);
-      // Nunca se filtran detalles internos al cliente.
-      res = {
-        status: 500,
-        body: { error: { code: 'internal', message: 'Error interno', requestId: '' } },
-        reason: 'internal',
-      };
-    }
-  }
-  if (res.status >= 400) {
-    const b = res.body as { error: { requestId: string } };
-    b.error.requestId = requestId;
-  }
-  return res;
+/** Enrutador puro: sin I/O propio, sin leer headers. */
+export function handle(req: Request, d: Deps, requestId: string): Promise<Response> {
+  return run(
+    async () => {
+      const m = /^\/leaderboard\/([^/]+)$/.exec(req.path);
+      if (req.method === 'POST' && req.path === '/sessions') return createSession(req, d);
+      if (req.method === 'POST' && req.path === '/scores') return submitScore(req, d);
+      if (req.method === 'GET' && m?.[1] !== undefined) return leaderboard(m[1], d);
+      throw errors.notFound();
+    },
+    requestId,
+    d.logError,
+  );
 }

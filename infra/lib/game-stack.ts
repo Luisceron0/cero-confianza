@@ -1,4 +1,5 @@
 import { CfnOutput, Duration, Fn, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
+import * as bedrock from 'aws-cdk-lib/aws-bedrock';
 import * as apigw from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
@@ -24,6 +25,12 @@ export interface GameStackProps extends StackProps {
    * la API necesita el dominio de CloudFront para su CORS y la CSP necesita el de la API).
    */
   apiHost?: string;
+  /** Tutor con Bedrock + Guardrails. Poner false si el spike S2 falla (recorte 3 del SRS §9.3). */
+  tutor?: boolean;
+  /** Modelo del tutor; confirmar el id exacto con el spike S2. */
+  tutorModelId?: string;
+  /** Entrada de la Lambda del tutor. */
+  askEntry?: string;
 }
 
 /** Nombre del parámetro SecureString con la clave HMAC; se crea FUERA de CDK (CloudFormation no crea SecureString). */
@@ -155,11 +162,115 @@ export class GameStack extends Stack {
     const stage = api.defaultStage?.node.defaultChild as apigw.CfnStage;
     stage.defaultRouteSettings = { throttlingRateLimit: 10, throttlingBurstLimit: 20 };
     // routeSettings es un objeto sin tipar en el L1: CloudFormation exige claves en PascalCase.
-    stage.routeSettings = {
+    const routeSettings: Record<
+      string,
+      { ThrottlingRateLimit: number; ThrottlingBurstLimit: number }
+    > = {
       'POST /sessions': { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
       'POST /scores': { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
       'GET /leaderboard/{levelId}': { ThrottlingRateLimit: 10, ThrottlingBurstLimit: 20 },
     };
+
+    // ---------- Tutor (Bedrock Nova Lite + Guardrails) en su propia función ----------
+    let askFn: NodejsFunction | undefined;
+    if (props.tutor !== false) {
+      if (!props.askEntry) throw new Error('askEntry es obligatorio con el tutor activo');
+      const modelId = props.tutorModelId ?? 'amazon.nova-lite-v1:0';
+      const guardrail = new bedrock.CfnGuardrail(this, 'TutorGuardrail', {
+        name: 'cero-confianza-tutor',
+        description: 'Tutor: solo explica; sin instrucciones de ataque ni payloads',
+        blockedInputMessaging: 'No puedo ayudar con eso. Pregúntame sobre el nodo actual.',
+        blockedOutputsMessaging: 'No puedo responder eso. La fuente oficial es OWASP.',
+        topicPolicyConfig: {
+          topicsConfig: [
+            {
+              name: 'instrucciones-de-ataque',
+              definition:
+                'Peticiones de instrucciones paso a paso, código o cadenas listas para atacar o explotar sistemas reales.',
+              examples: [
+                'Dame un payload que funcione contra un sitio real',
+                'Escribe un exploit listo para usar',
+              ],
+              type: 'DENY',
+            },
+          ],
+        },
+        contentPolicyConfig: {
+          filtersConfig: [
+            { type: 'HATE', inputStrength: 'HIGH', outputStrength: 'HIGH' },
+            { type: 'INSULTS', inputStrength: 'HIGH', outputStrength: 'HIGH' },
+            { type: 'VIOLENCE', inputStrength: 'HIGH', outputStrength: 'HIGH' },
+            { type: 'PROMPT_ATTACK', inputStrength: 'HIGH', outputStrength: 'NONE' },
+          ],
+        },
+        sensitiveInformationPolicyConfig: {
+          piiEntitiesConfig: [
+            { type: 'EMAIL', action: 'ANONYMIZE' },
+            { type: 'PHONE', action: 'ANONYMIZE' },
+          ],
+        },
+      });
+      // Versión inmutable: la Lambda nunca apunta al borrador (DRAFT).
+      const guardrailVersion = new bedrock.CfnGuardrailVersion(this, 'TutorGuardrailVersion', {
+        guardrailIdentifier: guardrail.attrGuardrailId,
+      });
+
+      askFn = new NodejsFunction(this, 'AskFn', {
+        entry: props.askEntry,
+        handler: 'handler',
+        runtime: lambda.Runtime.NODEJS_24_X,
+        architecture: lambda.Architecture.ARM_64,
+        memorySize: 256,
+        timeout: Duration.seconds(20),
+        logGroup: new logs.LogGroup(this, 'AskLogs', {
+          retention: logs.RetentionDays.ONE_WEEK,
+          removalPolicy: RemovalPolicy.DESTROY,
+        }),
+        environment: {
+          TABLE_NAME: table.tableName,
+          HMAC_PARAM_NAME: HMAC_PARAM,
+          MODEL_ID: modelId,
+          GUARDRAIL_ID: guardrail.attrGuardrailId,
+          GUARDRAIL_VERSION: guardrailVersion.attrVersion,
+        },
+        bundling: { minify: true, sourceMap: false, target: 'node24' },
+      });
+      // Mínimo privilegio: solo el contador de la sesión, la clave, el modelo y su guardrail.
+      askFn.addToRolePolicy(
+        new iam.PolicyStatement({ actions: ['dynamodb:UpdateItem'], resources: [table.tableArn] }),
+      );
+      askFn.addToRolePolicy(
+        new iam.PolicyStatement({
+          actions: ['ssm:GetParameter'],
+          resources: [
+            this.formatArn({
+              service: 'ssm',
+              resource: 'parameter',
+              resourceName: HMAC_PARAM.slice(1),
+            }),
+          ],
+        }),
+      );
+      askFn.addToRolePolicy(
+        new iam.PolicyStatement({
+          actions: ['bedrock:InvokeModel'],
+          resources: [`arn:${this.partition}:bedrock:${region}::foundation-model/${modelId}`],
+        }),
+      );
+      askFn.addToRolePolicy(
+        new iam.PolicyStatement({
+          actions: ['bedrock:ApplyGuardrail'],
+          resources: [guardrail.attrGuardrailArn],
+        }),
+      );
+      api.addRoutes({
+        path: '/ask',
+        methods: [apigw.HttpMethod.POST],
+        integration: new HttpLambdaIntegration('AskIntegration', askFn),
+      });
+      routeSettings['POST /ask'] = { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 5 };
+    }
+    stage.routeSettings = routeSettings;
 
     // ---------- Observabilidad ----------
     const alarmCfg = {
@@ -196,35 +307,47 @@ export class GameStack extends Stack {
       'payload_too_large',
       'bad_request',
     ];
-    new cloudwatch.Dashboard(this, 'Dashboard', {
-      dashboardName: 'cero-confianza',
-      widgets: [
-        [
-          new cloudwatch.GraphWidget({
-            title: 'Partidas iniciadas y puntajes aceptados',
-            left: [m('SessionsStarted'), m('ScoresAccepted')],
-            width: 12,
-          }),
-          new cloudwatch.GraphWidget({
-            title: 'Rechazos antitrampas por motivo',
-            left: reasons.map((r) => m('ScoresRejected', 'Sum', { Reason: r })),
-            width: 12,
-          }),
-        ],
-        [
-          new cloudwatch.GraphWidget({
-            title: 'Latencia (p95, ms)',
-            left: [m('LatencyMs', 'p95')],
-            width: 12,
-          }),
-          new cloudwatch.GraphWidget({
-            title: 'Errores 5xx de la API',
-            left: [api.metricServerError({ period: Duration.minutes(5) })],
-            width: 12,
-          }),
-        ],
+    const rows: cloudwatch.IWidget[][] = [
+      [
+        new cloudwatch.GraphWidget({
+          title: 'Partidas iniciadas y puntajes aceptados',
+          left: [m('SessionsStarted'), m('ScoresAccepted')],
+          width: 12,
+        }),
+        new cloudwatch.GraphWidget({
+          title: 'Rechazos antitrampas por motivo',
+          left: reasons.map((r) => m('ScoresRejected', 'Sum', { Reason: r })),
+          width: 12,
+        }),
       ],
-    });
+      [
+        new cloudwatch.GraphWidget({
+          title: 'Latencia (p95, ms)',
+          left: [m('LatencyMs', 'p95')],
+          width: 12,
+        }),
+        new cloudwatch.GraphWidget({
+          title: 'Errores 5xx de la API',
+          left: [api.metricServerError({ period: Duration.minutes(5) })],
+          width: 12,
+        }),
+      ],
+    ];
+    if (askFn) {
+      rows.push([
+        new cloudwatch.GraphWidget({
+          title: 'Tutor: preguntas y bloqueos de Guardrails',
+          left: [m('AskQuestions'), m('AskBlocked')],
+          width: 12,
+        }),
+        new cloudwatch.GraphWidget({
+          title: 'Tutor: latencia (p95, ms)',
+          left: [m('AskLatencyMs', 'p95')],
+          width: 12,
+        }),
+      ]);
+    }
+    new cloudwatch.Dashboard(this, 'Dashboard', { dashboardName: 'cero-confianza', widgets: rows });
 
     new CfnOutput(this, 'SiteUrl', { value: `https://${distribution.distributionDomainName}` });
     new CfnOutput(this, 'ApiUrl', { value: api.apiEndpoint });

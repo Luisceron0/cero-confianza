@@ -35,18 +35,86 @@ const actionsOf = (sts: Statement[]) =>
   sts.flatMap((s) => (Array.isArray(s.Action) ? s.Action : [s.Action]));
 
 const entry = fileURLToPath(new URL('../../apps/api/src/lambda.ts', import.meta.url));
+const askEntry = fileURLToPath(new URL('../../apps/api/src/ask-lambda.ts', import.meta.url));
 
-function synth(apiHost?: string) {
+function synth(apiHost?: string, tutor = true) {
   const dir = mkdtempSync(join(tmpdir(), 'site-'));
   writeFileSync(join(dir, 'index.html'), '<!doctype html>');
   const stack = new GameStack(new App(), 'T', {
     env: { region: 'us-east-1', account: '111111111111' },
     siteAssetPath: dir,
     apiEntry: entry,
+    askEntry,
+    tutor,
     ...(apiHost ? { apiHost } : {}),
   });
   return Template.fromStack(stack);
 }
+
+describe('GameStack: tutor', () => {
+  let t: Template;
+  beforeAll(() => {
+    t = synth();
+  }, 60_000);
+
+  it('Guardrail con tema denegado, filtro de ataques de prompt y PII; la Lambda usa una versión, no DRAFT', () => {
+    t.hasResourceProperties('AWS::Bedrock::Guardrail', {
+      TopicPolicyConfig: { TopicsConfig: Match.arrayWith([Match.objectLike({ Type: 'DENY' })]) },
+      ContentPolicyConfig: {
+        FiltersConfig: Match.arrayWith([
+          Match.objectLike({ Type: 'PROMPT_ATTACK', InputStrength: 'HIGH' }),
+        ]),
+      },
+      SensitiveInformationPolicyConfig: Match.anyValue(),
+    });
+    t.resourceCountIs('AWS::Bedrock::GuardrailVersion', 1);
+    const fns = Object.values(t.findResources('AWS::Lambda::Function')) as Res<{
+      Environment?: { Variables: Record<string, unknown> };
+    }>[];
+    const ask = fns.find((f) => f.Properties.Environment?.Variables['GUARDRAIL_ID']);
+    if (!ask) throw new Error('Sin Lambda del tutor');
+    expect(JSON.stringify(ask.Properties.Environment)).not.toContain('DRAFT');
+  });
+
+  it('IAM de la función del tutor: 4 acciones exactas, sobre recursos concretos', () => {
+    const policies = Object.values(t.findResources('AWS::IAM::Policy')) as Res<Policy>[];
+    const p = policies.find((x) => /AskFn/.test(JSON.stringify(x.Properties.Roles)));
+    if (!p) throw new Error('Sin política del tutor');
+    const sts = p.Properties.PolicyDocument.Statement;
+    expect(actionsOf(sts).sort()).toEqual([
+      'bedrock:ApplyGuardrail',
+      'bedrock:InvokeModel',
+      'dynamodb:UpdateItem',
+      'ssm:GetParameter',
+    ]);
+    for (const s of sts) expect(JSON.stringify(s.Resource)).not.toBe('"*"');
+  });
+
+  it('la función del ranking no tiene ningún permiso de Bedrock', () => {
+    const policies = Object.values(t.findResources('AWS::IAM::Policy')) as Res<Policy>[];
+    const p = policies.find((x) => /ApiFn/.test(JSON.stringify(x.Properties.Roles)));
+    if (!p) throw new Error('Sin política del ranking');
+    expect(
+      actionsOf(p.Properties.PolicyDocument.Statement).some((a) => a.startsWith('bedrock:')),
+    ).toBe(false);
+  });
+
+  it('ruta /ask con throttling propio', () => {
+    t.hasResourceProperties('AWS::ApiGatewayV2::Stage', {
+      RouteSettings: Match.objectLike({
+        'POST /ask': { ThrottlingBurstLimit: 5, ThrottlingRateLimit: 2 },
+      }),
+    });
+  });
+
+  it('con tutor=false no existe nada de Bedrock ni /ask', () => {
+    const off = synth(undefined, false);
+    off.resourceCountIs('AWS::Bedrock::Guardrail', 0);
+    const json = JSON.stringify(off.toJSON());
+    expect(json).not.toContain('bedrock:');
+    expect(json).not.toContain('POST /ask');
+  });
+});
 
 describe('GameStack', () => {
   let t: Template;

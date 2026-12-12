@@ -19,6 +19,8 @@ export interface Store {
   putSession(s: SessionRecord): Promise<void>;
   /** Marca la sesión como usada solo si existe, no está usada y no expiró. true = la consumió. */
   consumeSession(id: string, now: number): Promise<boolean>;
+  /** Cuenta una pregunta al tutor si la sesión vive y no supera `max`. true = hay cupo. */
+  consumeAsk(id: string, max: number, now: number): Promise<boolean>;
   putScore(s: ScoreRecord): Promise<void>;
   /** Posición (1 = mejor) que ocupa el puntaje entre los del nivel. */
   rankOf(levelId: string, score: number): Promise<number>;

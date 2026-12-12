@@ -13,6 +13,12 @@ new GameStack(app, 'CeroConfianza', {
   },
   siteAssetPath: here('../../apps/game/dist'),
   apiEntry: here('../../apps/api/src/lambda.ts'),
+  askEntry: here('../../apps/api/src/ask-lambda.ts'),
+  // Recorte S2: `cdk deploy -c tutor=false` omite Guardrail, función y ruta del tutor.
+  tutor: String(app.node.tryGetContext('tutor')) !== 'false',
+  ...(app.node.tryGetContext('tutorModelId')
+    ? { tutorModelId: String(app.node.tryGetContext('tutorModelId')) }
+    : {}),
   ...(app.node.tryGetContext('apiHost')
     ? { apiHost: String(app.node.tryGetContext('apiHost')) }
     : {}),

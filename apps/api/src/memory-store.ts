@@ -16,6 +16,17 @@ export class MemoryStore implements Store {
     return true;
   }
 
+  readonly asks = new Map<string, number>();
+
+  async consumeAsk(id: string, max: number, now: number) {
+    const s = this.sessions.get(id);
+    if (!s || s.expiresAt <= now) return false;
+    const n = this.asks.get(id) ?? 0;
+    if (n >= max) return false;
+    this.asks.set(id, n + 1);
+    return true;
+  }
+
   async putScore(s: ScoreRecord) {
     this.scores.push(s);
   }

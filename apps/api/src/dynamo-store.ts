@@ -54,6 +54,26 @@ export class DynamoStore implements Store {
     }
   }
 
+  async consumeAsk(id: string, max: number, now: number) {
+    try {
+      await this.db.send(
+        new UpdateCommand({
+          TableName: this.table,
+          Key: { pk: `SESSION#${id}`, sk: 'SESSION' },
+          UpdateExpression: 'SET askCount = if_not_exists(askCount, :zero) + :one',
+          // Contador atómico: nunca más de `max` preguntas por sesión, aunque lleguen en paralelo.
+          ConditionExpression:
+            'attribute_exists(pk) AND expiresAt > :now AND (attribute_not_exists(askCount) OR askCount < :max)',
+          ExpressionAttributeValues: { ':zero': 0, ':one': 1, ':max': max, ':now': now },
+        }),
+      );
+      return true;
+    } catch (e) {
+      if (e instanceof ConditionalCheckFailedException) return false;
+      throw e;
+    }
+  }
+
   async putScore(s: ScoreRecord) {
     await this.db.send(
       new PutCommand({
