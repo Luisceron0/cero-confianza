@@ -5,6 +5,7 @@ import {
   BAD,
   BG,
   FOCUS,
+  EDGE,
   GOOD,
   MUTED,
   PANEL,
@@ -60,7 +61,7 @@ export class MapScene extends Phaser.Scene {
       const st = statuses.get(id) ?? 'active';
       const x = x0 + i * (boxW + gap);
       const box = this.add.rectangle(x, y, boxW, 150, PANEL).setOrigin(0, 0);
-      box.setStrokeStyle(st === 'current' ? 6 : 2, st === 'current' ? FOCUS : 0x56607f);
+      box.setStrokeStyle(st === 'current' ? 6 : 2, st === 'current' ? FOCUS : EDGE);
       this.add.text(x + 10, y + 12, node?.name ?? id, style(SIZE_SMALL, TEXT, boxW - 20));
       this.add.text(x + 10, y + 100, LABEL[st], style(SIZE_SMALL, COLOR[st], boxW - 20));
       if (i < path.length - 1) this.add.text(x + boxW + 4, y + 62, '→', style(SIZE_BODY, MUTED));

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FOCUS, PANEL, SIZE_BODY, style, TEXT, MUTED } from './theme.js';
+import { EDGE, FOCUS, PANEL, SIZE_BODY, style, TEXT, MUTED } from './theme.js';
 
 export interface ChoiceItem {
   label: string;
@@ -38,7 +38,7 @@ export function createChoiceList(
     const box = scene.add
       .rectangle(area.x, y, area.width, h, PANEL)
       .setOrigin(0, 0)
-      .setStrokeStyle(2, 0x56607f)
+      .setStrokeStyle(2, EDGE)
       .setInteractive({ useHandCursor: true });
     box.on('pointerover', () => !disabled.has(i) && setFocus(i));
     box.on('pointerdown', () => choose(i));
@@ -54,7 +54,7 @@ export function createChoiceList(
   function setFocus(i: number) {
     focus = i;
     boxes.forEach((b, k) => {
-      b.setStrokeStyle(k === i ? 5 : 2, k === i ? FOCUS : 0x56607f);
+      b.setStrokeStyle(k === i ? 5 : 2, k === i ? FOCUS : EDGE);
     });
     marker.setPosition(area.x + pad, (boxes[i]?.y ?? 0) + pad).setVisible(!disabled.has(i));
   }

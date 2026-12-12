@@ -6,6 +6,7 @@ export const H = 720;
 export const BG = 0x14161f;
 export const PANEL = 0x23283a;
 export const FOCUS = 0xffd166;
+export const EDGE = 0x7a86a8; // borde de cajas: ≥ 3:1 sobre BG y PANEL (WCAG 1.4.11)
 
 export const TEXT = '#f2f2f2';
 export const MUTED = '#b7bdd0';
