@@ -1,4 +1,4 @@
-// Genera los MP3 de los paneles con Amazon Polly (voz neural es-MX) en apps/game/public/audio/.
+// Genera los MP3 de los paneles con Amazon Polly (voz es-MX) en apps/game/public/audio/.
 // Uso: npm run audio -w @cero-confianza/scripts -- [--dry-run] [--levels a05,a01]
 // Credenciales: las del rol de build (solo polly:SynthesizeSpeech). No escribe en S3.
 import { PollyClient, SynthesizeSpeechCommand } from '@aws-sdk/client-polly';
@@ -8,7 +8,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectNarrations, plan, synthesizeMissing } from './audio.ts';
 
-const VOICE = process.env['POLLY_VOICE'] ?? 'Mia'; // es-MX neural; confirmar con `aws polly describe-voices`
+const VOICE = process.env['POLLY_VOICE'] ?? 'Mia'; // es-MX (verificado con `aws polly describe-voices`)
+// En esta cuenta `describe-voices --engine neural` devuelve 0 voces: solo está el motor estándar (ADR-016).
+const ENGINE = process.env['POLLY_ENGINE'] === 'neural' ? 'neural' : 'standard';
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const levelsArg = args[args.indexOf('--levels') + 1];
@@ -34,7 +36,7 @@ if (!dryRun) {
     async (text) => {
       const out = await polly.send(
         new SynthesizeSpeechCommand({
-          Engine: 'neural',
+          Engine: ENGINE,
           LanguageCode: 'es-MX',
           VoiceId: VOICE as never,
           OutputFormat: 'mp3',

@@ -44,7 +44,7 @@ flowchart LR
 - **AWS Lambda:** recalcula el puntaje rejugando tus movimientos; nunca confía en el cliente. / Recomputes the score by replaying your moves; never trusts the client.
 - **Amazon DynamoDB:** ranking y sesiones de un solo uso con escrituras condicionales. / Leaderboard and single-use sessions with conditional writes.
 - **AWS Systems Manager Parameter Store (SecureString):** clave de firma de sesiones, creada fuera del código. / Session signing key, created outside the code.
-- **Amazon Polly:** narración en español generada en el build. / Spanish narration generated at build time.
+- **Amazon Polly:** narración en español (voz Mia, es-MX) generada en el build. / Spanish narration generated at build time.
 - **Amazon Bedrock (Nova Lite) + Guardrails:** "Pregúntale al auditor", limitado al texto oficial de cada nodo; la IA explica, no decide. / "Ask the auditor", limited to each node's official text; AI explains, never decides.
 - **Amazon CloudWatch:** dashboard de partidas, rechazos antitrampas y latencia. / Dashboard of runs, anti-cheat rejections and latency.
 - **AWS CDK:** toda la infraestructura como código. / All infrastructure as code.
