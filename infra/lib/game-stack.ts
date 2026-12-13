@@ -102,6 +102,9 @@ export class GameStack extends Stack {
     new s3deploy.BucketDeployment(this, 'DeploySite', {
       sources: [s3deploy.Source.asset(props.siteAssetPath)],
       destinationBucket: siteBucket,
+      // Sin esto el navegador reutiliza por heurística un index.html viejo que apunta a archivos con
+      // hash ya borrados por el despliegue nuevo. Con no-cache revalida siempre (304 si no cambió).
+      cacheControl: [s3deploy.CacheControl.noCache()],
       distribution,
       distributionPaths: ['/*'],
     });

@@ -20,7 +20,9 @@ const settle = (ms = 350) => page.waitForTimeout(ms);
 await page.goto(url);
 await page.waitForFunction(() => window.game?.isRunning, null, { timeout: 15000 });
 await settle();
-await page.keyboard.press('1'); // A05
+const LEVEL = process.env.LEVEL ?? '1'; // 1 = A05, 2 = A01, 3 = A03
+const LEVEL_ID = { 1: 'a05', 2: 'a01', 3: 'a03' }[LEVEL];
+await page.keyboard.press(LEVEL);
 await page.waitForFunction(() => window.game.scene.isActive('map'), null, { timeout: 8000 });
 await settle();
 
@@ -95,7 +97,7 @@ await page.screenshot({ path: `${outDir}/ranking.png` });
 await page.getByRole('button', { name: 'Cerrar' }).click();
 
 // Alias malicioso que llegue por la red: debe verse literal y no crear elementos.
-await page.route('**/leaderboard/a05', (r) =>
+await page.route(`**/leaderboard/${LEVEL_ID}`, (r) =>
   r.fulfill({
     status: 200,
     contentType: 'application/json',

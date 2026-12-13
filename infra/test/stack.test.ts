@@ -192,6 +192,12 @@ describe('GameStack', () => {
     });
   });
 
+  it('el sitio se publica con Cache-Control: no-cache (evita un index.html viejo tras un redeploy)', () => {
+    t.hasResourceProperties('Custom::CDKBucketDeployment', {
+      SystemMetadata: Match.objectLike({ 'cache-control': 'no-cache' }),
+    });
+  });
+
   it('DynamoDB on-demand con TTL', () => {
     t.hasResourceProperties('AWS::DynamoDB::Table', {
       BillingMode: 'PAY_PER_REQUEST',
