@@ -79,7 +79,8 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "disguise"
+          "motion": "disguise",
+          "spots": ["caja-parecida"]
         },
         {
           "id": "nombre-exacto",
@@ -88,7 +89,8 @@
             "kind": "bounce",
             "hint": "Con el nombre exacto se instala el paquete verdadero. Tu ventaja es parecerte, no ser igual."
           },
-          "motion": "front"
+          "motion": "front",
+          "spots": ["caja-legitima"]
         },
         {
           "id": "pedir-clave",
@@ -119,7 +121,8 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "through"
+          "motion": "through",
+          "spots": ["entrada"]
         },
         {
           "id": "misma-version",
@@ -128,7 +131,8 @@
             "kind": "bounce",
             "hint": "Una versión fijada no cambia. Busca el hueco que dejan las versiones flotantes."
           },
-          "motion": "wait"
+          "motion": "wait",
+          "spots": ["cinta"]
         },
         {
           "id": "esperar-revision",
@@ -159,7 +163,8 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "through"
+          "motion": "through",
+          "spots": ["silla"]
         },
         {
           "id": "cambiar-app",
@@ -168,7 +173,8 @@
             "kind": "bounce",
             "hint": "Ese código sí lo revisan. Tu ventaja es lo que entra sin revisión."
           },
-          "motion": "front"
+          "motion": "front",
+          "spots": ["mesa"]
         },
         {
           "id": "evitar-entrar",
@@ -199,7 +205,8 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "merge"
+          "motion": "merge",
+          "spots": ["tolva"]
         },
         {
           "id": "esperar-import",
@@ -217,7 +224,8 @@
             "kind": "bounce",
             "hint": "No hace falta pedir nada: heredas los permisos de quien instala."
           },
-          "motion": "front"
+          "motion": "front",
+          "spots": ["botones"]
         }
       ],
       "stage": "maquina"
@@ -239,7 +247,8 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "grab"
+          "motion": "grab",
+          "spots": ["llave"]
         },
         {
           "id": "buscar-en-codigo",

@@ -28,6 +28,30 @@ export const SPOT_RECTS: {
     barrera: { x: -34, y: -112, w: 90, h: 112 },
     pantalla: { x: -70, y: -186, w: 140, h: 48 },
   },
+  // La puerta de salida es de la habitación, no del objeto: queda a la derecha del origen.
+  formulario: {
+    formulario: { x: -82, y: -164, w: 164, h: 150 },
+    puerta: { x: 490, y: -152, w: 92, h: 152 },
+  },
+  registro: { libro: { x: -90, y: -145, w: 180, h: 80 } },
+  consulta: { hueco: { x: 10, y: -166, w: 110, h: 54 } },
+  estante: {
+    'caja-legitima': { x: -32, y: -96, w: 68, h: 68 },
+    'caja-parecida': { x: 36, y: -96, w: 68, h: 68 },
+  },
+  cinta: {
+    entrada: { x: -48, y: -174, w: 96, h: 138 },
+    cinta: { x: -130, y: -34, w: 260, h: 40 },
+  },
+  revision: {
+    silla: { x: -14, y: -160, w: 70, h: 60 },
+    mesa: { x: -40, y: -96, w: 150, h: 96 },
+  },
+  maquina: {
+    tolva: { x: -80, y: -200, w: 100, h: 60 },
+    botones: { x: 32, y: -136, w: 64, h: 44 },
+  },
+  llave: { llave: { x: -34, y: -170, w: 68, h: 76 } },
 };
 
 export const spotRect = (stage: string, spot: string): Rect | undefined =>

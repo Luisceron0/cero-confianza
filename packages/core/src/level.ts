@@ -56,6 +56,14 @@ export const STAGE_SPOTS = {
   cortina: ['cortina'],
   casilleros: ['casillero-101', 'casillero-102', 'casillero-103'],
   torniquete: ['barrera', 'pantalla'],
+  formulario: ['formulario', 'puerta'],
+  registro: ['libro'],
+  consulta: ['hueco'],
+  estante: ['caja-legitima', 'caja-parecida'],
+  cinta: ['entrada', 'cinta'],
+  revision: ['silla', 'mesa'],
+  maquina: ['tolva', 'botones'],
+  llave: ['llave'],
 } as const satisfies Partial<Record<(typeof STAGE_IDS)[number], readonly string[]>>;
 export const AVATARS = ['dato', 'peticion', 'paquete'] as const;
 export type Motion = (typeof BREACH_MOTIONS)[number] | (typeof BOUNCE_MOTIONS)[number];

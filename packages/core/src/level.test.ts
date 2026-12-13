@@ -123,6 +123,14 @@ describe('zonas clicables y explicación del arreglo', () => {
         for (const t of Object.values(f.detail!)) expect(t.length).toBeGreaterThan(20);
       }
   });
+  it('un escenario con zonas siempre tiene una zona que lleva a la carta correcta', () => {
+    for (const lvl of Object.values(LEVELS))
+      for (const e of lvl.encounters) {
+        if (!e.cards.some((c) => c.spots?.length)) continue;
+        const good = e.cards.filter((c) => c.effect.kind === 'breach' && c.spots?.length);
+        expect(good.length, `${lvl.id}/${e.id}`).toBeGreaterThan(0);
+      }
+  });
   it('elegir con un clic es elegir la carta: la zona solo apunta a cartas existentes', () => {
     for (const lvl of Object.values(LEVELS))
       for (const e of lvl.encounters)

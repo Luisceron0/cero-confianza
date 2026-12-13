@@ -81,7 +81,8 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "around"
+          "motion": "around",
+          "spots": ["puerta"]
         },
         {
           "id": "rellenar-bien",
@@ -90,7 +91,8 @@
             "kind": "bounce",
             "hint": "Con datos normales no cambias nada. Tu ventaja está justo en lo que la validación del navegador no llega a ver."
           },
-          "motion": "front"
+          "motion": "front",
+          "spots": ["formulario"]
         },
         {
           "id": "pedir-clave",
@@ -201,7 +203,8 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "ride"
+          "motion": "ride",
+          "spots": ["libro"]
         },
         {
           "id": "viajar-en-cuerpo",
@@ -250,7 +253,8 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "merge"
+          "motion": "merge",
+          "spots": ["hueco"]
         },
         {
           "id": "ser-parametro",
