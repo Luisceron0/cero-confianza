@@ -39,5 +39,8 @@ function normalize(alias: string): string {
 
 export const Alias = z
   .string()
-  .regex(/^[A-Za-z0-9_-]{3,16}$/, 'Alias: 3–16 caracteres de [A-Za-z0-9_-]')
+  .regex(
+    /^[A-Za-z0-9_-]{3,16}$/,
+    'El alias debe tener de 3 a 16 caracteres: letras, números, _ y -',
+  )
   .refine((a) => !BANNED.some((w) => normalize(a).includes(w)), 'Alias no permitido');

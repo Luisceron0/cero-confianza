@@ -20,7 +20,7 @@ describe('planFeedback', () => {
       hitStopMs: 0,
     });
   });
-  it('medio: destello, 6–12 partículas y sacudida leve', () => {
+  it('medio: destello, 6 a 12 partículas y sacudida leve', () => {
     const p = planFeedback('medium', on, 0, new FlashLimiter());
     expect(p.flash).toBe(true);
     expect(p.particles).toBeGreaterThanOrEqual(6);

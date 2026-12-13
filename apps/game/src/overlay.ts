@@ -227,7 +227,7 @@ export function openRanking(opts: RankingOptions): () => void {
   dialog.append(el('p', undefined, opts.summary));
 
   const form = el('div');
-  const label = el('label', undefined, 'Alias (3–16 caracteres: letras, números, _ y -): ');
+  const label = el('label', undefined, 'Alias (de 3 a 16 caracteres: letras, números, _ y -): ');
   const input = el('input');
   input.type = 'text';
   input.maxLength = 16;

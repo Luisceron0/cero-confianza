@@ -43,8 +43,8 @@ export class MapScene extends Phaser.Scene {
 
     const phaseText =
       s.state.phase === 'attack'
-        ? 'PASADA DE ATAQUE — las defensas están rotas: abre camino.'
-        : 'PASADA DE DEFENSA — el sistema está en revisión: elige el arreglo correcto.';
+        ? 'PASADA DE ATAQUE: las defensas están rotas, ábrete camino.'
+        : 'PASADA DE DEFENSA: el sistema está en revisión. Elige el arreglo correcto.';
     this.add.text(40, 28, s.level.owaspCategory, style(SIZE_BODY, MUTED));
     this.add.text(40, 62, phaseText, style(SIZE_BODY + 2, ACCENT, W - 80));
     this.add

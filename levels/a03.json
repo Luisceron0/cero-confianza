@@ -2,8 +2,8 @@
   "id": "a03",
   "owaspCategory": "A03:2025 Fallas en la cadena de suministro de software",
   "title": "El paquete con nombre parecido",
-  "playerIs": "Un paquete malicioso con un nombre casi idéntico al legítimo (typosquatting) que ejecuta código al instalarse.",
-  "closing": "Tu código incluye el de otros. Fija lo que instalas, revisa lo que entra y no le des llaves al build que no necesita.",
+  "playerIs": "Eres un paquete malicioso con un nombre casi idéntico al de uno legítimo (typosquatting). Quieres ejecutar código en cuanto alguien te instale.",
+  "closing": "Tu código incluye el de otras personas. Fija lo que instalas, revisa lo que entra y no le des al build llaves que no necesita.",
   "startNodeId": "desarrollador",
   "finalNodeId": "produccion",
   "nodes": [
@@ -64,9 +64,9 @@
     {
       "id": "enc-desarrollador",
       "defenseName": "Elección de la dependencia",
-      "weakness": "Instala por nombre de memoria",
-      "whyFailed": "Un error de tipeo instala otro paquete.",
-      "howItWorks": "Revisar nombre, editor, popularidad y repositorio antes de agregar.",
+      "weakness": "Instala el paquete escribiendo el nombre de memoria.",
+      "whyFailed": "Un error de tipeo basta para instalar otro paquete, y quien ataca publica nombres parecidos justo para aprovechar ese descuido.",
+      "howItWorks": "Antes de agregar una dependencia, revisa el nombre exacto, quién la publica, su popularidad y su repositorio.",
       "source": {
         "label": "OWASP NPM Security Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/NPM_Security_Cheat_Sheet.html"
@@ -84,7 +84,7 @@
           "label": "Usar el nombre exacto del paquete legítimo",
           "effect": {
             "kind": "bounce",
-            "hint": "Con el nombre exacto se instala el paquete verdadero: tu ventaja es parecerte, no ser igual."
+            "hint": "Con el nombre exacto se instala el paquete verdadero. Tu ventaja es parecerte, no ser igual."
           }
         },
         {
@@ -100,9 +100,9 @@
     {
       "id": "enc-gestor",
       "defenseName": "Instalación de versiones",
-      "weakness": "Sin lockfile, versiones flotantes",
-      "whyFailed": "Cada instalación puede traer algo distinto.",
-      "howItWorks": "Lockfile versionado y npm ci en CI.",
+      "weakness": "No hay lockfile y las versiones pueden cambiar solas (flotantes).",
+      "whyFailed": "Sin un archivo que fije las versiones, cada instalación puede traer algo distinto a la anterior, incluso una versión nueva con código malicioso.",
+      "howItWorks": "Versiona el lockfile y usa npm ci en el CI, para instalar siempre exactamente lo que ya se revisó.",
       "source": {
         "label": "OWASP NPM Security Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/NPM_Security_Cheat_Sheet.html"
@@ -120,7 +120,7 @@
           "label": "Quedarte en la versión que ya estaba fijada",
           "effect": {
             "kind": "bounce",
-            "hint": "Una versión fijada no cambia: busca el hueco que dejan las versiones flotantes."
+            "hint": "Una versión fijada no cambia. Busca el hueco que dejan las versiones flotantes."
           }
         },
         {
@@ -128,7 +128,7 @@
           "label": "Esperar a que alguien compare cada instalación",
           "effect": {
             "kind": "bounce",
-            "hint": "Sin lockfile nadie compara qué se instala cada vez: no hace falta esperar."
+            "hint": "Sin lockfile nadie compara qué se instala cada vez, así que no hace falta esperar."
           }
         }
       ]
@@ -136,9 +136,9 @@
     {
       "id": "enc-revision",
       "defenseName": "Revisión de cambios",
-      "weakness": "Sin análisis de dependencias",
-      "whyFailed": "Nadie ve la dependencia nueva ni sus avisos.",
-      "howItWorks": "Revisión de dependencias / SCA en cada PR y alertas (Dependabot).",
+      "weakness": "No analiza las dependencias nuevas.",
+      "whyFailed": "Nadie mira la dependencia que entra ni los avisos de seguridad que ya tiene, así que puede colarse sin que nadie la cuestione.",
+      "howItWorks": "Revisa las dependencias (SCA) en cada pull request y activa alertas automáticas, por ejemplo con Dependabot.",
       "source": {
         "label": "OWASP Top 10:2025",
         "url": "https://owasp.org/Top10/2025/"
@@ -156,7 +156,7 @@
           "label": "Modificar el código propio de la aplicación",
           "effect": {
             "kind": "bounce",
-            "hint": "Ese código sí lo revisan: tu ventaja es lo que entra sin revisión."
+            "hint": "Ese código sí lo revisan. Tu ventaja es lo que entra sin revisión."
           }
         },
         {
@@ -172,9 +172,9 @@
     {
       "id": "enc-ci-scripts",
       "defenseName": "Instalación en el CI",
-      "weakness": "Ejecuta scripts de instalación",
-      "whyFailed": "Los scripts postinstall corren con los permisos del CI.",
-      "howItWorks": "ignore-scripts por defecto; permitir solo los necesarios.",
+      "weakness": "Ejecuta los scripts de instalación de los paquetes.",
+      "whyFailed": "Un script postinstall corre con los permisos del CI en cuanto se instala el paquete, antes de que la aplicación se ejecute siquiera.",
+      "howItWorks": "Desactiva los scripts por defecto con ignore-scripts y permite solo los que de verdad se necesitan.",
       "source": {
         "label": "OWASP NPM Security Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/NPM_Security_Cheat_Sheet.html"
@@ -208,9 +208,9 @@
     {
       "id": "enc-ci-token",
       "defenseName": "Credenciales del build",
-      "weakness": "Token con permisos amplios disponible en el build",
-      "whyFailed": "Un paquete malicioso puede leerlo y publicarlo.",
-      "howItWorks": "Mínimo privilegio y secretos solo en los pasos que los usan.",
+      "weakness": "Deja un token con permisos amplios disponible durante el build.",
+      "whyFailed": "Un paquete malicioso puede leer ese token del entorno y usarlo para publicar paquetes o tocar otros sistemas.",
+      "howItWorks": "Aplica mínimo privilegio y entrega los secretos solo a los pasos que de verdad los usan.",
       "source": {
         "label": "OWASP NPM Security Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/NPM_Security_Cheat_Sheet.html"
@@ -236,7 +236,7 @@
           "label": "Apagar el servidor de CI",
           "effect": {
             "kind": "bounce",
-            "hint": "Apagarlo detiene el build contigo dentro: tu camino es usar lo que el build tiene a mano."
+            "hint": "Apagarlo detiene el build contigo dentro. Tu camino es usar lo que el build tiene a mano."
           }
         }
       ]
@@ -260,19 +260,19 @@
           "id": "solo-populares",
           "label": "Usar solo paquetes populares, sin lockfile ni revisión",
           "correct": false,
-          "explanation": "La popularidad no es un control: un nombre parecido o una cuenta comprometida también puede tenerla, y sin lockfile cada instalación puede cambiar."
+          "explanation": "La popularidad no es un control: un nombre parecido o una cuenta comprometida también pueden tenerla. Y sin lockfile, cada instalación puede cambiar."
         },
         {
           "id": "ultima-version",
           "label": "Actualizar todo a la última versión siempre",
           "correct": false,
-          "explanation": "Una versión nueva puede ser justo la comprometida; sin revisión ni versiones fijas cambias estabilidad por exposición."
+          "explanation": "La versión nueva puede ser justo la comprometida. Sin revisión ni versiones fijas, cambias estabilidad por exposición."
         },
         {
           "id": "escanear-anual",
           "label": "Escanear las dependencias solo una vez al año",
           "correct": false,
-          "explanation": "Una dependencia comprometida puede entrar y actuar en días; el análisis debe ocurrir en cada cambio."
+          "explanation": "Una dependencia comprometida puede entrar y actuar en días. El análisis tiene que ocurrir en cada cambio."
         }
       ]
     }

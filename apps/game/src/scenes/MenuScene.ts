@@ -29,7 +29,7 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const items = levels.map((l) => ({
-      label: `${l.owaspCategory} — ${l.title}${l.fixes.length === 0 ? ' (solo pasada de ataque)' : ''}`,
+      label: `${l.owaspCategory}: ${l.title}${l.fixes.length === 0 ? ' (solo pasada de ataque)' : ''}`,
     }));
     let starting = false;
     const status = this.add.text(W / 2, 600, '', style(SIZE_BODY, MUTED)).setOrigin(0.5);
@@ -59,23 +59,23 @@ export class MenuScene extends Phaser.Scene {
         lines: [
           {
             label: 'Arquitectura',
-            text: 'Navegador → CloudFront con S3 privado (OAC) → API Gateway → Lambda → DynamoDB. El tutor usa otra Lambda con Amazon Bedrock (Nova Lite) y Guardrails. El audio se genera en el build con Amazon Polly.',
+            text: 'Juegas en el navegador. El sitio se entrega desde CloudFront, que lee un bucket de S3 privado. Cuando envías tu puntaje, la petición pasa por API Gateway, una función Lambda y una tabla DynamoDB. El tutor usa otra Lambda con Amazon Bedrock (Nova Lite) y Guardrails. Las voces se generaron antes con Amazon Polly.',
           },
           {
             label: 'Valida en el servidor',
-            text: 'El puntaje que ves lo vuelve a calcular la Lambda jugando tus jugadas con el mismo motor: el cliente nunca decide.',
+            text: 'Tu puntaje no se acepta tal cual. El servidor vuelve a jugar tus movimientos con el mismo motor del juego y calcula su propio resultado, así que el navegador nunca decide.',
           },
           {
             label: 'Mínimo privilegio',
-            text: 'Cada Lambda solo puede usar su tabla, su clave y, el tutor, un modelo y su guardrail.',
+            text: 'Cada función Lambda solo puede tocar lo que necesita: su tabla y su clave. La del tutor, además, solo puede usar un modelo y un guardrail.',
           },
           {
             label: 'Cadena de suministro',
-            text: 'Lockfile, instalación sin scripts, auditoría de dependencias y escaneo de secretos en cada cambio.',
+            text: 'Las dependencias quedan fijadas en un lockfile, se instalan sin ejecutar scripts, se auditan y se escanean en busca de secretos en cada cambio.',
           },
           {
             label: 'Navegador',
-            text: 'CSP estricta desde CloudFront; alias y respuestas se dibujan solo como texto.',
+            text: 'Una política de seguridad estricta (CSP) limita lo que la página puede cargar y a dónde puede conectarse. Los alias y las respuestas del tutor se muestran siempre como texto, nunca como HTML.',
           },
         ],
         source: { label: 'OWASP Top 10:2025', url: 'https://owasp.org/Top10/2025/' },

@@ -64,7 +64,8 @@ export async function submitScore(
   }
   const code = isObj(r.json) && isObj(r.json['error']) ? r.json['error']['code'] : undefined;
   const messages: Record<string, string> = {
-    bad_request: 'Alias o jugadas no válidos (alias: 3–16 caracteres A-Z, 0-9, _ y -).',
+    bad_request:
+      'Alias o jugadas no válidos (el alias debe tener de 3 a 16 caracteres: letras, números, _ y -).',
     session_unavailable: 'Esta partida ya se envió o expiró.',
     bad_signature: 'La sesión no es válida.',
     payload_too_large: 'El registro de jugadas es demasiado grande.',

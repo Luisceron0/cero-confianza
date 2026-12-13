@@ -89,7 +89,7 @@ export function createChoiceList(
   return {
     disable(i) {
       disabled.add(i);
-      texts[i]?.setText(`[X] DESCARTADA — ${items[i]?.label ?? ''}`).setColor(MUTED);
+      texts[i]?.setText(`[X] DESCARTADA: ${items[i]?.label ?? ''}`).setColor(MUTED);
       boxes[i]?.setFillStyle(0x181b27).disableInteractive();
       if (disabled.has(focus)) setFocus(firstEnabled(focus, 1));
     },

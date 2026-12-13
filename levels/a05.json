@@ -2,37 +2,72 @@
   "id": "a05",
   "owaspCategory": "A05:2025 Inyección",
   "title": "La comilla que cambió la consulta",
-  "playerIs": "Un dato de entrada que, si el sistema lo trata como código, cambia la estructura de la consulta.",
-  "closing": "La inyección no se arregla filtrando lo malo: se arregla separando datos de código. En todas las consultas, también las de los logs.",
+  "playerIs": "Eres un dato de entrada. Si el sistema te trata como parte del código en lugar de como un simple valor, puedes cambiar la forma de la consulta.",
+  "closing": "La inyección no se arregla filtrando lo que parece malo. Se arregla separando siempre los datos del código, en todas las consultas, incluidas las de los registros (logs).",
   "startNodeId": "formulario",
   "finalNodeId": "base-de-datos",
   "nodes": [
-    { "id": "formulario", "name": "Formulario de búsqueda", "encounterId": "enc-formulario" },
-    { "id": "borde", "name": "Borde (WAF)", "encounterId": "enc-borde" },
-    { "id": "api", "name": "API", "encounterId": "enc-api" },
+    {
+      "id": "formulario",
+      "name": "Formulario de búsqueda",
+      "encounterId": "enc-formulario"
+    },
+    {
+      "id": "borde",
+      "name": "Borde (WAF)",
+      "encounterId": "enc-borde"
+    },
+    {
+      "id": "api",
+      "name": "API",
+      "encounterId": "enc-api"
+    },
     {
       "id": "registro",
       "name": "Middleware de registro",
       "encounterId": "enc-registro",
       "fixId": "fix-registro"
     },
-    { "id": "datos", "name": "Capa de datos", "encounterId": "enc-datos", "fixId": "fix-datos" },
-    { "id": "base-de-datos", "name": "Base de datos" }
+    {
+      "id": "datos",
+      "name": "Capa de datos",
+      "encounterId": "enc-datos",
+      "fixId": "fix-datos"
+    },
+    {
+      "id": "base-de-datos",
+      "name": "Base de datos"
+    }
   ],
   "edges": [
-    { "from": "formulario", "to": "borde" },
-    { "from": "borde", "to": "api" },
-    { "from": "api", "to": "registro" },
-    { "from": "registro", "to": "datos" },
-    { "from": "datos", "to": "base-de-datos" }
+    {
+      "from": "formulario",
+      "to": "borde"
+    },
+    {
+      "from": "borde",
+      "to": "api"
+    },
+    {
+      "from": "api",
+      "to": "registro"
+    },
+    {
+      "from": "registro",
+      "to": "datos"
+    },
+    {
+      "from": "datos",
+      "to": "base-de-datos"
+    }
   ],
   "encounters": [
     {
       "id": "enc-formulario",
-      "defenseName": "Validación en el navegador",
-      "weakness": "Validación solo en el navegador",
-      "whyFailed": "El atacante no usa tu formulario: envía la petición directamente. Lo del cliente es comodidad, no control.",
-      "howItWorks": "Validar en el servidor con allowlist (tipo, longitud, formato).",
+      "defenseName": "Validación solo en el navegador",
+      "weakness": "Solo se valida en el navegador, antes de enviar el formulario.",
+      "whyFailed": "Quien ataca no necesita tu formulario: puede mandar la petición directamente al servidor. Lo que hace el navegador ayuda a la persona usuaria, pero no es un control de seguridad.",
+      "howItWorks": "La validación que cuenta ocurre en el servidor, con una lista de lo permitido: tipo de dato, longitud y formato.",
       "source": {
         "label": "OWASP Input Validation Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
@@ -42,22 +77,24 @@
         {
           "id": "saltar-formulario",
           "label": "Enviar la petición directamente al servidor, sin pasar por el formulario",
-          "effect": { "kind": "breach" }
+          "effect": {
+            "kind": "breach"
+          }
         },
         {
           "id": "rellenar-bien",
           "label": "Rellenar el formulario con datos normales",
           "effect": {
             "kind": "bounce",
-            "hint": "Los datos normales no cambian nada: tu fuerza está en lo que la validación del navegador no ve."
+            "hint": "Con datos normales no cambias nada. Tu ventaja está justo en lo que la validación del navegador no llega a ver."
           }
         },
         {
           "id": "pedir-clave",
-          "label": "Pedir la contraseña a un administrador",
+          "label": "Pedirle la contraseña a un administrador",
           "effect": {
             "kind": "bounce",
-            "hint": "Tú eres un dato, no una persona: no se convence a nadie, se viaja por el sistema."
+            "hint": "Tú eres un dato, no una persona. No puedes convencer a nadie: solo puedes viajar por el sistema."
           }
         }
       ]
@@ -65,22 +102,27 @@
     {
       "id": "enc-borde",
       "defenseName": "Lista negra de patrones",
-      "weakness": "Lista negra de patrones",
-      "whyFailed": "Las listas negras se esquivan con variaciones del mismo dato. El WAF ayuda, pero no corrige el código.",
-      "howItWorks": "WAF como capa extra; la corrección vive en la consulta.",
-      "source": { "label": "OWASP Top 10:2025", "url": "https://owasp.org/Top10/2025/" },
+      "weakness": "Bloquea solo los patrones de ataque que ya conoce.",
+      "whyFailed": "Una lista negra se esquiva con pequeñas variaciones del mismo dato. El WAF (firewall de aplicaciones web) ayuda como capa extra, pero no corrige el código vulnerable.",
+      "howItWorks": "Úsalo como apoyo. La corrección real vive en la consulta, que debe separar los datos del código.",
+      "source": {
+        "label": "OWASP Top 10:2025",
+        "url": "https://owasp.org/Top10/2025/"
+      },
       "cards": [
         {
           "id": "variar-forma",
-          "label": "Cambiar la forma del dato para que no coincida con los patrones conocidos",
-          "effect": { "kind": "breach" }
+          "label": "Cambiar la forma del dato para que no coincida con ningún patrón conocido",
+          "effect": {
+            "kind": "breach"
+          }
         },
         {
           "id": "mismo-patron",
           "label": "Enviar el patrón exacto que la lista ya conoce",
           "effect": {
             "kind": "bounce",
-            "hint": "La lista negra reconoce ese patrón tal cual y lo detiene."
+            "hint": "La lista negra reconoce ese patrón tal cual y lo detiene. Busca algo que no tenga contemplado."
           }
         },
         {
@@ -88,7 +130,7 @@
           "label": "Esperar a que el WAF se apague solo",
           "effect": {
             "kind": "bounce",
-            "hint": "Las defensas no se apagan solas: busca lo que no contemplan."
+            "hint": "Las defensas no se apagan solas. Tienes que encontrar lo que no tienen en cuenta."
           }
         }
       ]
@@ -96,9 +138,9 @@
     {
       "id": "enc-api",
       "defenseName": "Limpieza de caracteres",
-      "weakness": "Validación por \"limpieza\" de caracteres",
-      "whyFailed": "Quitar o escapar caracteres a mano es frágil y depende del motor de base de datos.",
-      "howItWorks": "Allowlist estricta del formato esperado y rechazo explícito.",
+      "weakness": "Intenta limpiar los caracteres peligrosos antes de usar el dato.",
+      "whyFailed": "Quitar o escapar caracteres a mano es frágil: depende del motor de base de datos y de la codificación, y basta con olvidar un caso para que falle.",
+      "howItWorks": "Es más seguro definir con una lista exacta qué formato se espera y rechazar todo lo demás de forma explícita.",
       "source": {
         "label": "OWASP Input Validation Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
@@ -106,30 +148,35 @@
       "cards": [
         {
           "id": "caso-olvidado",
-          "label": "Aprovechar un caso que la limpieza no contempló",
-          "effect": { "kind": "breach" }
+          "label": "Aprovechar un caso que la limpieza no tuvo en cuenta",
+          "effect": {
+            "kind": "breach"
+          }
         },
         {
           "id": "caracter-limpiado",
           "label": "Usar justo los caracteres que la limpieza elimina",
           "effect": {
             "kind": "bounce",
-            "hint": "Esos caracteres se quitan antes de llegar más lejos."
+            "hint": "La limpieza quita esos caracteres antes de que lleguen más lejos."
           }
         },
         {
           "id": "dato-vacio",
           "label": "Enviar un dato vacío",
-          "effect": { "kind": "bounce", "hint": "Un dato vacío no cambia la estructura de nada." }
+          "effect": {
+            "kind": "bounce",
+            "hint": "Un dato vacío no cambia la estructura de nada, así que no abre ningún camino."
+          }
         }
       ]
     },
     {
       "id": "enc-registro",
       "defenseName": "Registro con consulta armada a mano",
-      "weakness": "Guarda el User-Agent concatenándolo en un INSERT",
-      "whyFailed": "Las cabeceras HTTP también son input del atacante. Un log que concatena es una puerta trasera.",
-      "howItWorks": "Consultas parametrizadas también en logs y analítica.",
+      "weakness": "Guarda el User-Agent pegándolo (concatenándolo) dentro de un INSERT.",
+      "whyFailed": "Las cabeceras HTTP también las controla quien ataca. Un registro que concatena texto es una puerta trasera, porque nadie lo revisa con el mismo cuidado que el formulario.",
+      "howItWorks": "Usa consultas parametrizadas también en los registros y en la analítica, no solo en las pantallas principales.",
       "source": {
         "label": "OWASP SQL Injection Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
@@ -137,20 +184,22 @@
       "cards": [
         {
           "id": "viajar-en-cabecera",
-          "label": "Viajar en una cabecera HTTP que el registro guarda sin tratar",
-          "effect": { "kind": "breach" }
+          "label": "Viajar en una cabecera HTTP que el registro guarda sin tratarla",
+          "effect": {
+            "kind": "breach"
+          }
         },
         {
           "id": "viajar-en-cuerpo",
           "label": "Viajar en el cuerpo del formulario, que ya fue revisado",
           "effect": {
             "kind": "bounce",
-            "hint": "Esa parte ya pasó por las revisiones anteriores; busca un camino que nadie vigila."
+            "hint": "Esa parte ya pasó por las revisiones anteriores. Busca un camino que nadie vigile."
           }
         },
         {
           "id": "evitar-registro",
-          "label": "Evitar el registro: un log no ejecuta nada",
+          "label": "Evitar el registro, porque un log no ejecuta nada",
           "effect": {
             "kind": "bounce",
             "hint": "Un log que arma su consulta con texto sí ejecuta: es otra consulta a la base de datos."
@@ -169,9 +218,9 @@
     {
       "id": "enc-datos",
       "defenseName": "Consulta armada uniendo texto",
-      "weakness": "Consulta armada uniendo texto",
-      "whyFailed": "Unir texto con datos permite que el dato se interprete como parte de la consulta.",
-      "howItWorks": "Consultas parametrizadas (prepared statements) o un ORM usado con parámetros.",
+      "weakness": "Construye la consulta uniendo texto fijo con los datos que llegan.",
+      "whyFailed": "Al unir texto con datos, el motor no distingue dónde termina la instrucción y dónde empieza el dato. Por eso el dato puede interpretarse como parte de la consulta.",
+      "howItWorks": "Usa consultas parametrizadas (prepared statements), o un ORM empleado con parámetros, para que estructura y datos viajen por separado.",
       "source": {
         "label": "OWASP SQL Injection Prevention Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
@@ -180,20 +229,25 @@
         {
           "id": "ser-interpretado",
           "label": "Dejar que el texto se una a la consulta y se interprete como estructura",
-          "effect": { "kind": "breach" }
+          "effect": {
+            "kind": "breach"
+          }
         },
         {
           "id": "ser-parametro",
           "label": "Llegar como parámetro de una consulta preparada",
           "effect": {
             "kind": "bounce",
-            "hint": "Aquí la consulta se arma uniendo texto: no hay parámetros que te encierren como simple dato."
+            "hint": "Aquí la consulta se arma uniendo texto. No hay parámetros que te traten como un simple dato."
           }
         },
         {
           "id": "repetir",
           "label": "Repetir la misma petición muchas veces",
-          "effect": { "kind": "bounce", "hint": "Repetir no cambia la estructura de la consulta." }
+          "effect": {
+            "kind": "bounce",
+            "hint": "Repetir no cambia la estructura de la consulta, así que no consigues nada nuevo."
+          }
         }
       ]
     }
@@ -210,19 +264,19 @@
           "id": "parametrizar-log",
           "label": "Parametrizar el INSERT del registro",
           "correct": true,
-          "explanation": "Consultas parametrizadas también en logs y analítica: el dato nunca se vuelve código."
+          "explanation": "Con consultas parametrizadas también en los logs y la analítica, el dato nunca se convierte en código."
         },
         {
           "id": "es-solo-un-log",
-          "label": "Dejarlo: es solo un log",
+          "label": "Dejarlo como está, porque es solo un log",
           "correct": false,
-          "explanation": "Un log que concatena sigue siendo una consulta armada con datos del atacante."
+          "explanation": "Un log que concatena texto sigue siendo una consulta armada con datos de quien ataca. Que no sea la pantalla principal no lo hace seguro."
         },
         {
           "id": "truncar-cabecera",
           "label": "Truncar la cabecera a 50 caracteres",
           "correct": false,
-          "explanation": "Recortar la longitud no separa datos de código: un dato corto también puede cambiar la consulta."
+          "explanation": "Recortar la longitud no separa los datos del código: un dato corto también puede cambiar la consulta."
         }
       ]
     },
@@ -237,25 +291,25 @@
           "id": "parametrizar",
           "label": "Usar consultas parametrizadas",
           "correct": true,
-          "explanation": "El motor recibe la estructura y los datos por separado; el dato nunca se vuelve código."
+          "explanation": "El motor recibe la estructura y los datos por separado, así que el dato nunca se interpreta como código."
         },
         {
           "id": "escapar-a-mano",
           "label": "Escapar las comillas a mano",
           "correct": false,
-          "explanation": "Depende del motor y del conjunto de caracteres; un caso olvidado basta."
+          "explanation": "Depende del motor y del conjunto de caracteres, y un solo caso olvidado basta para que falle. No ataca la causa."
         },
         {
           "id": "waf-estricto",
           "label": "Endurecer las reglas del WAF",
           "correct": false,
-          "explanation": "Reduce ruido, pero el código sigue vulnerable y otras rutas (como el log) quedan abiertas."
+          "explanation": "Reduce ruido, pero el código sigue siendo vulnerable y otras rutas, como el registro, quedan abiertas."
         },
         {
           "id": "validar-frontend",
           "label": "Validar la entrada en el frontend",
           "correct": false,
-          "explanation": "El atacante no pasa por tu frontend."
+          "explanation": "Quien ataca no pasa por tu frontend: envía la petición directamente, así que esa validación no lo detiene."
         }
       ]
     }
