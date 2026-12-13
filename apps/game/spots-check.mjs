@@ -67,6 +67,25 @@ await page.waitForTimeout(600);
 
 // 1. Inicio de sesión: clic en el puesto de identificación (carta correcta).
 await enterRoom();
+// Resaltado: pasar el ratón por cada objeto lo resalta, también si su tarjeta ya tenía el foco.
+const glowOn = () =>
+  page.evaluate(() => window.game.scene.getScenes(true)[0].stage.glow.commandBuffer.length > 0);
+const clearGlow = () =>
+  page.evaluate(() => window.game.scene.getScenes(true)[0].stage.highlight([]));
+const lit = [];
+for (const r of [
+  { x: -104, y: -120, w: 84, h: 120 },
+  { x: 0, y: -112, w: 92, h: 112 },
+]) {
+  await hover(...at(r)); // la tarjeta de este objeto toma el foco
+  await page.waitForTimeout(150);
+  await clearGlow();
+  await hover(5, 5);
+  await hover(...at(r)); // otra vez: su tarjeta ya tiene el foco y aun así debe resaltarse
+  await page.waitForTimeout(150);
+  lit.push(await glowOn());
+}
+checks['pasar el ratón resalta cada objeto'] = lit.every(Boolean);
 await hover(...at({ x: -104, y: -120, w: 84, h: 120 }));
 await page.waitForTimeout(150);
 await click(...at({ x: -104, y: -120, w: 84, h: 120 }));

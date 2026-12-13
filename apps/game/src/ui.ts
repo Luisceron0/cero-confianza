@@ -126,11 +126,10 @@ export function createChoiceList(
     numbers[i]?.setVisible(!disabled.has(i)).setColor(on ? '#141b34' : TEXT);
   }
 
-  function setFocus(i: number, say = true) {
-    if (i !== focus) {
-      area.onFocus?.(i);
-      if (say) announce(describe(i));
-    }
+  /** `force`: avisa del foco aunque no cambie (pasar el ratón por el objeto de la tarjeta ya enfocada). */
+  function setFocus(i: number, say = true, force = false) {
+    if (i !== focus || force) area.onFocus?.(i);
+    if (i !== focus && say) announce(describe(i));
     focus = i;
     boxes.forEach((b, k) => {
       const on = k === i && !disabled.has(k);
@@ -185,7 +184,7 @@ export function createChoiceList(
     },
     describeFocus: () => describe(focus),
     pick: (i) => choose(i),
-    focusItem: (i) => !disabled.has(i) && setFocus(i),
+    focusItem: (i) => !disabled.has(i) && setFocus(i, true, true),
     art,
     enabledCount: () => items.length - disabled.size,
     destroy() {
