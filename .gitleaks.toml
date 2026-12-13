@@ -1,0 +1,7 @@
+# Reglas por defecto de gitleaks, más una excepción acotada a un archivo.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "manifest de audio: pares id de texto a nombre de archivo MP3 (hash), sin secretos"
+paths = ['''apps/game/public/audio/manifest\.json''']
