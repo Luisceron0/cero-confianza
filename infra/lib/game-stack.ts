@@ -160,9 +160,15 @@ export class GameStack extends Stack {
       },
     });
     const integration = new HttpLambdaIntegration('ApiIntegration', fn);
-    api.addRoutes({ path: '/sessions', methods: [apigw.HttpMethod.POST], integration });
-    api.addRoutes({ path: '/scores', methods: [apigw.HttpMethod.POST], integration });
-    api.addRoutes({ path: '/leaderboard/{levelId}', methods: [apigw.HttpMethod.GET], integration });
+    const routes = [
+      ...api.addRoutes({ path: '/sessions', methods: [apigw.HttpMethod.POST], integration }),
+      ...api.addRoutes({ path: '/scores', methods: [apigw.HttpMethod.POST], integration }),
+      ...api.addRoutes({
+        path: '/leaderboard/{levelId}',
+        methods: [apigw.HttpMethod.GET],
+        integration,
+      }),
+    ];
 
     // Throttling por ruta (los valores acotan el costo y el abuso: SRS RF-006, T7).
     const stage = api.defaultStage?.node.defaultChild as apigw.CfnStage;
@@ -269,14 +275,19 @@ export class GameStack extends Stack {
           resources: [guardrail.attrGuardrailArn],
         }),
       );
-      api.addRoutes({
-        path: '/ask',
-        methods: [apigw.HttpMethod.POST],
-        integration: new HttpLambdaIntegration('AskIntegration', askFn),
-      });
+      routes.push(
+        ...api.addRoutes({
+          path: '/ask',
+          methods: [apigw.HttpMethod.POST],
+          integration: new HttpLambdaIntegration('AskIntegration', askFn),
+        }),
+      );
       routeSettings['POST /ask'] = { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 5 };
     }
     stage.routeSettings = routeSettings;
+    // La etapa referencia rutas por clave: si se crea antes que ellas, CloudFormation falla
+    // ("Unable to find Route by key"). El orden se fuerza con una dependencia explícita.
+    for (const r of routes) stage.addDependency(r.node.defaultChild as apigw.CfnRoute);
 
     // ---------- Observabilidad ----------
     const alarmCfg = {

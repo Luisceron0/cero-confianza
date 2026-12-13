@@ -273,3 +273,15 @@ describe('GameStack: presupuesto', () => {
     ]);
   });
 });
+
+describe('GameStack: orden de creación', () => {
+  it('la etapa de la API depende de todas las rutas (si no, el primer deploy falla)', () => {
+    const t = synth();
+    const stage = Object.values(t.findResources('AWS::ApiGatewayV2::Stage'))[0] as {
+      DependsOn?: string[];
+    };
+    const routeIds = Object.keys(t.findResources('AWS::ApiGatewayV2::Route'));
+    expect(routeIds).toHaveLength(4);
+    for (const id of routeIds) expect(stage.DependsOn).toContain(id);
+  });
+});
