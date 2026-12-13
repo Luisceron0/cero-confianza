@@ -4,9 +4,28 @@ body {
   height: 100%;
   background: #10162b;
 }
+html,
+body {
+  overflow: hidden; /* el lienzo se ajusta a la ventana: nunca debe haber barras */
+}
 #game {
   width: 100vw;
   height: 100vh;
+}
+/* Encabezado para lectores de pantalla: el lienzo no tiene texto accesible por sí solo. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+#game canvas {
+  display: block; /* inline deja un hueco de la línea base: 4 px de más y barra de desplazamiento */
 }
 
 /* ---------- Panel modal (overlay HTML sobre el canvas) ---------- */
