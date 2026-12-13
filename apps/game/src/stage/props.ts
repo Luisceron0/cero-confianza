@@ -1,0 +1,309 @@
+// Los objetos que representan cada defensa, dibujados con formas simples (sin imágenes de terceros).
+// Origen (0,0) = centro del objeto sobre el piso; hacia arriba es negativo. Alto máximo ≈ 210.
+import type { StageId } from '@cero-confianza/core';
+import { CORAL, FOCUS, INK, INK_TEXT, STEEL, TEAL, WHITE, style } from '../theme.js';
+
+type G = Phaser.GameObjects.Graphics;
+/** Cómo se aparta la parte móvil cuando la vulnerabilidad pasa. */
+export interface Opening {
+  x?: number;
+  y?: number;
+  angle?: number;
+}
+interface Drawing {
+  open?: Opening;
+  labels?: { x: number; y: number; t: string; size?: number; color?: string }[];
+}
+/** `base` queda fijo; `gate` es la parte que se mueve. */
+type Draw = (base: G, gate: G) => Drawing;
+
+const box = (g: G, c: number, x: number, y: number, w: number, h: number, r = 6) =>
+  g.fillStyle(c).fillRoundedRect(x, y, w, h, r);
+const disc = (g: G, c: number, x: number, y: number, r: number) =>
+  g.fillStyle(c).fillCircle(x, y, r);
+const line = (g: G, c: number, w: number, x1: number, y1: number, x2: number, y2: number) =>
+  g.lineStyle(w, c).lineBetween(x1, y1, x2, y2);
+
+function gear(g: G, c: number, x: number, y: number, r: number) {
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    disc(g, c, x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.26);
+  }
+  disc(g, c, x, y, r);
+  disc(g, WHITE, x, y, r * 0.4);
+}
+
+function turnstile(base: G, gate: G, x: number) {
+  box(base, INK, x - 34, -96, 30, 96, 5);
+  box(base, STEEL, x - 30, -112, 22, 22, 4);
+  gate.lineStyle(10, TEAL).lineBetween(0, 0, 62, 0);
+  gate.setPosition(x - 8, -62);
+}
+
+const DRAW: Record<StageId, Draw> = {
+  // Ventana de navegador plantada en medio de la sala: estorba, pero se puede rodear.
+  formulario(b) {
+    box(b, INK, -82, -164, 164, 150, 10);
+    box(b, WHITE, -74, -136, 148, 114, 6);
+    [-62, -46, -30].forEach((x) => disc(b, STEEL, x, -150, 5));
+    box(b, STEEL, -58, -120, 116, 20, 4);
+    box(b, STEEL, -58, -90, 116, 20, 4);
+    box(b, TEAL, -58, -58, 60, 22, 11);
+    box(b, INK, -50, -14, 12, 14, 0);
+    box(b, INK, 38, -14, 12, 14, 0);
+    return {};
+  },
+  // Cartel con tres siluetas prohibidas y una barrera.
+  lista(b, g) {
+    box(b, INK, -112, -196, 108, 136, 8);
+    box(b, WHITE, -104, -188, 92, 120, 4);
+    disc(b, CORAL, -78, -160, 13);
+    b.fillStyle(CORAL).fillTriangle(-52, -147, -24, -147, -38, -173);
+    box(b, CORAL, -91, -126, 26, 26, 2);
+    b.fillStyle(CORAL).fillTriangle(-52, -126, -24, -126, -38, -100);
+    line(b, INK, 5, -98, -84, -18, -84);
+    box(b, INK, -64, -60, 12, 60, 0);
+    box(b, INK, 14, -92, 26, 92, 5);
+    g.lineStyle(14, FOCUS).lineBetween(0, 0, 104, 0);
+    g.lineStyle(14, INK).lineBetween(26, 0, 44, 0).lineBetween(66, 0, 84, 0);
+    g.setPosition(30, -72);
+    return { open: { angle: -78 } };
+  },
+  // Túnel de lavado con cepillos.
+  limpieza(b, g) {
+    box(b, STEEL, -96, -190, 192, 34, 10);
+    box(b, INK, -96, -160, 18, 160, 2);
+    box(b, INK, 78, -160, 18, 160, 2);
+    [-44, 0, 44].forEach((x) => {
+      box(g, TEAL, x - 13, -156, 26, 112, 13);
+      for (let y = -140; y < -50; y += 18) line(g, WHITE, 4, x - 13, y, x + 13, y + 8);
+    });
+    return { open: { y: -38 } };
+  },
+  // Libro de registro abierto con un buzón arriba.
+  registro(b) {
+    box(b, INK, -100, -70, 200, 12, 3);
+    box(b, INK, -88, -60, 12, 60, 0);
+    box(b, INK, 76, -60, 12, 60, 0);
+    b.fillStyle(WHITE).fillPoints(
+      [
+        { x: -82, y: -84 },
+        { x: 0, y: -72 },
+        { x: 0, y: -128 },
+        { x: -82, y: -140 },
+      ] as Phaser.Math.Vector2[],
+      true,
+    );
+    b.fillStyle(0xe9eff6).fillPoints(
+      [
+        { x: 82, y: -84 },
+        { x: 0, y: -72 },
+        { x: 0, y: -128 },
+        { x: 82, y: -140 },
+      ] as Phaser.Math.Vector2[],
+      true,
+    );
+    [0, 14, 28].forEach((d) => {
+      line(b, STEEL, 4, -68, -122 + d, -14, -114 + d);
+      line(b, STEEL, 4, 14, -114 + d, 68, -122 + d);
+    });
+    return {};
+  },
+  // La consulta como una frase de bloques con un hueco: quien entra en el hueco pasa a ser frase.
+  consulta(b, g) {
+    box(b, INK, -130, -176, 260, 74, 10);
+    box(b, STEEL, -118, -162, 74, 46, 6);
+    box(b, STEEL, -36, -162, 40, 46, 6);
+    b.lineStyle(4, FOCUS).strokeRoundedRect(14, -161, 102, 44, 6);
+    box(b, INK, -40, -102, 10, 18, 0);
+    box(b, INK, 30, -102, 10, 18, 0);
+    box(g, TEAL, -46, -86, 92, 86, 4);
+    disc(g, FOCUS, 30, -42, 5);
+    return { open: { x: 88 } };
+  },
+  // Puesto de identificación que funciona bien.
+  login(b, g) {
+    box(b, TEAL, -104, -120, 84, 120, 8);
+    box(b, WHITE, -94, -108, 64, 44, 4);
+    disc(b, STEEL, -76, -92, 9);
+    box(b, STEEL, -88, -82, 24, 12, 5);
+    line(b, STEEL, 4, -56, -96, -38, -96);
+    line(b, STEEL, 4, -56, -84, -38, -84);
+    turnstile(b, g, 34);
+    return { open: { angle: 84 } };
+  },
+  // Una cortina tapa el botón, pero la ventanilla de al lado sigue ahí.
+  cortina(b) {
+    line(b, INK, 8, -104, -186, 104, -186);
+    box(b, WHITE, -50, -120, 100, 40, 20);
+    for (let i = 0; i < 6; i++) box(b, i % 2 ? 0x2f9a95 : TEAL, -92 + i * 31, -184, 31, 150, 8);
+    b.lineStyle(4, FOCUS);
+    for (let x = -48; x < 46; x += 20)
+      b.lineBetween(x, -126, x + 10, -126).lineBetween(x, -82, x + 10, -82);
+    return {};
+  },
+  casilleros(b, g) {
+    [-118, -38, 42].forEach((x, i) => {
+      box(b, INK, x, -150, 76, 150, 4);
+      const target = i === 2 ? g : b;
+      const ox = i === 2 ? 0 : x;
+      const oy = i === 2 ? 0 : -150;
+      box(target, STEEL, ox + 5, oy + 5, 66, 140, 3);
+      box(target, WHITE, ox + 13, oy + 16, 50, 30, 3);
+      disc(target, FOCUS, ox + 58, oy + 84, 5);
+    });
+    box(b, WHITE, 56, -70, 48, 56, 2);
+    g.setPosition(42, -150);
+    return {
+      open: { x: 66 },
+      labels: [
+        { x: -80, y: -119, t: '101' },
+        { x: 0, y: -119, t: '102' },
+        { x: 80, y: -119, t: '103' },
+      ],
+    };
+  },
+  torniquete(b, g) {
+    turnstile(b, g, 0);
+    box(b, STEEL, -70, -186, 140, 48, 10);
+    disc(b, FOCUS, -40, -162, 12);
+    line(b, WHITE, 5, -14, -170, 50, -170);
+    line(b, WHITE, 5, -14, -154, 30, -154);
+    return { open: { angle: 84 } };
+  },
+  // Archivador: un cajón se abre con solo pedir su número.
+  archivo(b, g) {
+    box(b, INK, -66, -190, 132, 190, 6);
+    [-182, -62].forEach((y) => {
+      box(b, STEEL, -58, y, 116, 54, 4);
+      box(b, WHITE, -24, y + 18, 48, 10, 5);
+    });
+    box(g, WHITE, -40, -150, 60, 40, 3);
+    line(g, STEEL, 4, -30, -138, 8, -138);
+    box(g, STEEL, -58, -122, 116, 54, 4);
+    box(g, WHITE, -24, -104, 48, 10, 5);
+    return { open: { x: 34, y: 6 } };
+  },
+  // Estante con cajas casi iguales.
+  estante(b, g) {
+    box(b, INK, -110, -196, 10, 196, 2);
+    box(b, INK, 100, -196, 10, 196, 2);
+    [-120, -40].forEach((y) => box(b, INK, -110, y, 220, 10, 2));
+    [-84, -20, 44].forEach((x) => {
+      box(b, 0xc99c5f, x, -164, 44, 44, 4);
+      box(b, 0xe8c48e, x + 17, -164, 10, 44, 0);
+    });
+    box(b, 0xc99c5f, -84, -84, 44, 44, 4);
+    box(b, 0xe8c48e, -67, -84, 10, 44, 0);
+    b.lineStyle(4, FOCUS).strokeRoundedRect(-20, -84, 44, 44, 4);
+    box(g, 0xc99c5f, 44, -84, 44, 44, 4);
+    box(g, 0xe8c48e, 61, -84, 10, 44, 0);
+    return { open: { y: 0 } };
+  },
+  // Banda transportadora que acepta lo que le pongan.
+  cinta(b, g) {
+    box(b, INK, -130, -46, 260, 24, 12);
+    [-108, -54, 0, 54, 108].forEach((x) => disc(b, STEEL, x, -34, 8));
+    box(b, INK, -96, -22, 12, 22, 0);
+    box(b, INK, 84, -22, 12, 22, 0);
+    b.lineStyle(12, STEEL).strokeRoundedRect(-42, -168, 84, 126, 12);
+    for (let x = -32; x <= 26; x += 14) box(g, TEAL, x, -160, 10, 82, 4);
+    return { open: { y: -44 } };
+  },
+  // Mesa de revisión con la silla vacía.
+  revision(b) {
+    box(b, INK, -40, -92, 150, 12, 3);
+    box(b, INK, -28, -82, 12, 82, 0);
+    box(b, INK, 86, -82, 12, 82, 0);
+    b.lineStyle(9, STEEL).strokeCircle(14, -126, 22);
+    line(b, STEEL, 10, 30, -110, 46, -96);
+    box(b, WHITE, 60, -104, 40, 12, 2);
+    box(b, TEAL, -112, -112, 12, 112, 3);
+    box(b, TEAL, -112, -54, 52, 12, 3);
+    box(b, TEAL, -70, -46, 10, 46, 0);
+    return {};
+  },
+  // Máquina de instalar: lo que entra se ejecuta.
+  maquina(b, g) {
+    box(b, STEEL, -100, -150, 200, 150, 12);
+    box(b, INK, -84, -134, 96, 72, 6);
+    gear(b, TEAL, -50, -98, 21);
+    gear(b, FOCUS, -10, -90, 14);
+    b.fillStyle(INK).fillTriangle(-70, -196, 10, -196, -30, -146);
+    box(b, INK, 34, -60, 50, 60, 4);
+    disc(b, WHITE, 50, -116, 9);
+    disc(b, WHITE, 76, -116, 9);
+    box(g, TEAL, 36, -58, 46, 58, 3);
+    return { open: { y: -56 } };
+  },
+  // Tablero con la llave maestra a la vista.
+  llave(b, g) {
+    box(b, INK, -90, -190, 180, 112, 8);
+    box(b, 0x3a477a, -80, -180, 160, 92, 4);
+    [-50, 50].forEach((x) => disc(b, STEEL, x, -160, 6));
+    disc(b, WHITE, 0, -168, 6);
+    g.lineStyle(8, FOCUS).strokeCircle(0, -148, 13);
+    line(g, FOCUS, 8, 0, -134, 0, -100);
+    line(g, FOCUS, 7, 0, -104, 14, -104);
+    line(g, FOCUS, 7, 0, -117, 11, -117);
+    box(b, INK, -8, -80, 16, 80, 0);
+    return {};
+  },
+};
+
+export interface Prop {
+  root: Phaser.GameObjects.Container;
+  gate: Phaser.GameObjects.Graphics;
+  /** Posición final de la parte móvil (absoluta dentro del contenedor). */
+  open: { x: number; y: number; angle: number };
+  closed: { x: number; y: number; angle: number };
+}
+
+export function makeProp(scene: Phaser.Scene, id: StageId, x: number, y: number): Prop {
+  const base = scene.add.graphics();
+  const gate = scene.add.graphics();
+  const d = DRAW[id](base, gate);
+  const root = scene.add.container(x, y, [base, gate]);
+  for (const l of d.labels ?? []) {
+    root.add(
+      scene.add
+        .text(l.x, l.y, l.t, style(l.size ?? 20, l.color ?? INK_TEXT, undefined, 700))
+        .setOrigin(0.5),
+    );
+  }
+  const closed = { x: gate.x, y: gate.y, angle: 0 };
+  return {
+    root,
+    gate,
+    closed,
+    open: {
+      x: gate.x + (d.open?.x ?? 0),
+      y: gate.y + (d.open?.y ?? 0),
+      angle: d.open?.angle ?? 0,
+    },
+  };
+}
+
+/** Nodo final: el dato que todos quieren. */
+export function makeVault(scene: Phaser.Scene, x: number, y: number) {
+  const g = scene.add.graphics();
+  [0, 1, 2].forEach((i) => {
+    const top = -54 - i * 50;
+    g.fillStyle(i % 2 ? STEEL : TEAL).fillRect(-58, top, 116, 42);
+    g.fillEllipse(0, top + 42, 116, 26);
+    g.fillStyle(WHITE).fillEllipse(0, top, 116, 26);
+    disc(g, FOCUS, 38, top + 28, 5);
+  });
+  return scene.add.container(x, y, [g]);
+}
+
+/** Candado con estado: abierto (la defensa cedió) o cerrado. Forma distinta, no solo color. */
+export function drawLock(g: G, open: boolean, color: number) {
+  g.clear();
+  g.lineStyle(6, color).beginPath();
+  if (open) g.arc(-12, -14, 12, Math.PI, Math.PI * 1.95);
+  else g.arc(0, -12, 12, Math.PI, Math.PI * 2);
+  g.strokePath();
+  box(g, color, -18, -10, 36, 28, 6);
+  disc(g, WHITE, 0, 3, 5);
+}

@@ -3,6 +3,7 @@
   "owaspCategory": "A03:2025 Fallas en la cadena de suministro de software",
   "title": "El paquete con nombre parecido",
   "playerIs": "Eres un paquete malicioso con un nombre casi idéntico al de uno legítimo (typosquatting). Quieres ejecutar código en cuanto alguien te instale.",
+  "avatar": "paquete",
   "closing": "Tu código incluye el de otras personas. Fija lo que instalas, revisa lo que entra y no le des al build llaves que no necesita.",
   "startNodeId": "desarrollador",
   "finalNodeId": "produccion",
@@ -77,7 +78,8 @@
           "label": "Publicarte con un nombre casi idéntico al del paquete legítimo",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "disguise"
         },
         {
           "id": "nombre-exacto",
@@ -85,7 +87,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "Con el nombre exacto se instala el paquete verdadero. Tu ventaja es parecerte, no ser igual."
-          }
+          },
+          "motion": "front"
         },
         {
           "id": "pedir-clave",
@@ -93,9 +96,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Tu camino es el gestor de paquetes, no convencer a una persona."
-          }
+          },
+          "motion": "wait"
         }
-      ]
+      ],
+      "stage": "estante"
     },
     {
       "id": "enc-gestor",
@@ -113,7 +118,8 @@
           "label": "Publicar una versión nueva que el rango flotante aceptará sin avisar",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "through"
         },
         {
           "id": "misma-version",
@@ -121,7 +127,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "Una versión fijada no cambia. Busca el hueco que dejan las versiones flotantes."
-          }
+          },
+          "motion": "wait"
         },
         {
           "id": "esperar-revision",
@@ -129,9 +136,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Sin lockfile nadie compara qué se instala cada vez, así que no hace falta esperar."
-          }
+          },
+          "motion": "home"
         }
-      ]
+      ],
+      "stage": "cinta"
     },
     {
       "id": "enc-revision",
@@ -149,7 +158,8 @@
           "label": "Entrar como una dependencia nueva que nadie analiza",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "through"
         },
         {
           "id": "cambiar-app",
@@ -157,7 +167,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "Ese código sí lo revisan. Tu ventaja es lo que entra sin revisión."
-          }
+          },
+          "motion": "front"
         },
         {
           "id": "evitar-entrar",
@@ -165,9 +176,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Si no entras en el proyecto, no llegas a ninguna parte."
-          }
+          },
+          "motion": "home"
         }
-      ]
+      ],
+      "stage": "revision"
     },
     {
       "id": "enc-ci-scripts",
@@ -185,7 +198,8 @@
           "label": "Ejecutar tu código durante la instalación, con los permisos del CI",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "merge"
         },
         {
           "id": "esperar-import",
@@ -193,7 +207,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "El daño puede llegar antes: en la instalación, sin que la aplicación se ejecute."
-          }
+          },
+          "motion": "wait"
         },
         {
           "id": "pedir-permisos",
@@ -201,9 +216,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "No hace falta pedir nada: heredas los permisos de quien instala."
-          }
+          },
+          "motion": "front"
         }
-      ]
+      ],
+      "stage": "maquina"
     },
     {
       "id": "enc-ci-token",
@@ -221,7 +238,8 @@
           "label": "Leer el token del entorno del build y usarlo para publicar",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "grab"
         },
         {
           "id": "buscar-en-codigo",
@@ -229,7 +247,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "Aquí el secreto no está en el código: está disponible en el entorno del build."
-          }
+          },
+          "motion": "home"
         },
         {
           "id": "apagar-ci",
@@ -237,9 +256,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Apagarlo detiene el build contigo dentro. Tu camino es usar lo que el build tiene a mano."
-          }
+          },
+          "motion": "shrink"
         }
-      ]
+      ],
+      "stage": "llave"
     }
   ],
   "fixes": [

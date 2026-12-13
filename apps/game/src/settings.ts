@@ -2,6 +2,11 @@ import { clampSettings, type FeedbackSettings } from './feedback-core.js';
 
 const KEY = 'cc-settings-v1';
 
+/** Con movimiento reducido las jugadas muestran su resultado sin recorrido animado. */
+export function motionReduced(): boolean {
+  return reducedMotionPreferred();
+}
+
 function reducedMotionPreferred(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

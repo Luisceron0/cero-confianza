@@ -66,7 +66,7 @@ const shown = await page.evaluate(() =>
     .children.list.filter((o) => o.type === 'Text')
     .map((o) => o.text),
 );
-const localScore = Number(shown.find((t) => t.startsWith('Puntaje:'))?.match(/\d+/)?.[0]);
+const localScore = Number(shown.find((t) => /^\d+ puntos/.test(t))?.match(/\d+/)?.[0]);
 results.localScore = localScore;
 
 // Ranking: alias inválido -> rechazo; alias válido -> puntaje del servidor y posición.

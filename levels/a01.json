@@ -3,6 +3,7 @@
   "owaspCategory": "A01:2025 Control de acceso roto",
   "title": "La factura de otra persona",
   "playerIs": "Eres una petición legítima de una persona con la sesión iniciada. Lo único que haces es cambiar el identificador del recurso que pides.",
+  "avatar": "peticion",
   "closing": "Autenticar no es autorizar. Saber quién eres no basta: el servidor debe comprobar, en cada petición y para cada recurso, que realmente te pertenece.",
   "startNodeId": "inicio-sesion",
   "finalNodeId": "base-de-datos",
@@ -77,7 +78,8 @@
           "label": "Iniciar sesión con tu propia cuenta legítima",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "through"
         },
         {
           "id": "adivinar-clave",
@@ -85,7 +87,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "Aquí la autenticación funciona bien. No necesitas romperla, porque ya eres un usuario válido."
-          }
+          },
+          "motion": "repeat"
         },
         {
           "id": "evitar-login",
@@ -93,9 +96,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Sin sesión el sistema no te deja pasar. Entra como usuario legítimo."
-          }
+          },
+          "motion": "front"
         }
-      ]
+      ],
+      "stage": "login"
     },
     {
       "id": "enc-interfaz",
@@ -113,7 +118,8 @@
           "label": "Pedir el recurso directamente, aunque el botón no exista",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "around"
         },
         {
           "id": "buscar-boton",
@@ -121,7 +127,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "No necesitas la pantalla. El botón es solo interfaz y puedes pedir el recurso sin él."
-          }
+          },
+          "motion": "front"
         },
         {
           "id": "esperar-boton",
@@ -129,9 +136,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "No va a aparecer. La interfaz solo refleja permisos, no los hace cumplir."
-          }
+          },
+          "motion": "wait"
         }
-      ]
+      ],
+      "stage": "cortina"
     },
     {
       "id": "enc-identificadores",
@@ -149,7 +158,8 @@
           "label": "Cambiar el identificador de tu petición por el de otro recurso",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "swap"
         },
         {
           "id": "mismo-id",
@@ -157,7 +167,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "Con tu propio identificador solo llegas a lo tuyo."
-          }
+          },
+          "motion": "home"
         },
         {
           "id": "id-invalido",
@@ -165,9 +176,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Un formato inválido se rechaza al validar. Prueba con uno que sí pueda existir."
-          }
+          },
+          "motion": "front"
         }
-      ]
+      ],
+      "stage": "casilleros"
     },
     {
       "id": "enc-middleware",
@@ -185,7 +198,8 @@
           "label": "Presentar tu sesión válida, porque solo se comprueba que exista",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "through"
         },
         {
           "id": "sin-sesion",
@@ -193,7 +207,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "Sin sesión sí te detienen: esta defensa comprueba justo eso."
-          }
+          },
+          "motion": "front"
         },
         {
           "id": "pedir-rol",
@@ -201,9 +216,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Esta defensa no revisa roles, así que pedirlos no te hace avanzar."
-          }
+          },
+          "motion": "wait"
         }
-      ]
+      ],
+      "stage": "torniquete"
     },
     {
       "id": "enc-controlador",
@@ -221,7 +238,8 @@
           "label": "Pedir la factura de otra persona, ya que se busca solo por identificador",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "grab"
         },
         {
           "id": "factura-propia",
@@ -229,7 +247,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "Esa te corresponde: el sistema te la entrega y no pasa nada nuevo."
-          }
+          },
+          "motion": "home"
         },
         {
           "id": "factura-inexistente",
@@ -237,9 +256,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Una factura inexistente no devuelve datos de nadie."
-          }
+          },
+          "motion": "shrink"
         }
-      ]
+      ],
+      "stage": "archivo"
     }
   ],
   "fixes": [

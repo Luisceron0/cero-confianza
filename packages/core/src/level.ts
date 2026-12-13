@@ -16,7 +16,53 @@ const Effect = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('breach') }),
   z.object({ kind: z.literal('bounce'), hint: SHORT }),
 ]);
-const Card = z.object({ id: ID, label: SHORT, effect: Effect });
+
+// Presentación como datos: el nivel dice QUÉ se ve; el juego tiene un único intérprete visual.
+// No influye en reglas, puntaje ni rejuego.
+export const BREACH_MOTIONS = [
+  'around',
+  'disguise',
+  'through',
+  'ride',
+  'merge',
+  'swap',
+  'grab',
+] as const;
+export const BOUNCE_MOTIONS = ['front', 'wait', 'repeat', 'shrink', 'home'] as const;
+export const STAGE_IDS = [
+  'formulario',
+  'lista',
+  'limpieza',
+  'registro',
+  'consulta',
+  'login',
+  'cortina',
+  'casilleros',
+  'torniquete',
+  'archivo',
+  'estante',
+  'cinta',
+  'revision',
+  'maquina',
+  'llave',
+] as const;
+export const AVATARS = ['dato', 'peticion', 'paquete'] as const;
+export type Motion = (typeof BREACH_MOTIONS)[number] | (typeof BOUNCE_MOTIONS)[number];
+export type StageId = (typeof STAGE_IDS)[number];
+export type Avatar = (typeof AVATARS)[number];
+
+const Card = z
+  .object({
+    id: ID,
+    label: SHORT,
+    effect: Effect,
+    motion: z.enum([...BREACH_MOTIONS, ...BOUNCE_MOTIONS]),
+  })
+  .refine(
+    (c) =>
+      (c.effect.kind === 'breach' ? BREACH_MOTIONS : BOUNCE_MOTIONS).some((m) => m === c.motion),
+    { message: 'El movimiento no corresponde al efecto de la carta' },
+  );
 
 const MAX_PANEL_WORDS = 80;
 const countWords = (...parts: string[]) => parts.join(' ').trim().split(/\s+/).length;
@@ -25,6 +71,8 @@ const Encounter = z
   .object({
     id: ID,
     defenseName: SHORT,
+    /** Objeto que representa la defensa en el escenario. */
+    stage: z.enum(STAGE_IDS),
     weakness: SHORT,
     whyFailed: z.string().min(1).max(400),
     howItWorks: z.string().min(1).max(400),
@@ -56,6 +104,7 @@ export const LevelSchema = z.object({
   owaspCategory: SHORT,
   title: SHORT,
   playerIs: SHORT,
+  avatar: z.enum(AVATARS),
   closing: SHORT,
   startNodeId: ID,
   finalNodeId: ID,

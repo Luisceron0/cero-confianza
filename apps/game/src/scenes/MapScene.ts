@@ -1,83 +1,195 @@
 import Phaser from 'phaser';
+import { motionReduced } from '../settings.js';
 import { currentScore, getSession, nodeStatuses, pathOf, type NodeStatus } from '../session.js';
+import { Hero } from '../stage/hero.js';
+import { makeProp, makeVault } from '../stage/props.js';
 import {
   ACCENT,
   BAD,
-  BG,
-  FOCUS,
+  CORAL,
   EDGE,
+  FLOOR,
+  FLOOR_BROKEN,
+  FLOOR_DARK,
+  FLOOR_FIXED,
+  FOCUS,
   GOOD,
+  INK,
   MUTED,
-  PANEL,
+  RENDER,
+  setupCamera,
   SIZE_BODY,
   SIZE_SMALL,
   style,
   TEXT,
   W,
+  WALL,
+  WALL_BROKEN,
+  WALL_DARK,
+  WALL_FIXED,
 } from '../theme.js';
-import { footer } from '../ui.js';
+import { fadeIn, footer, header } from '../ui.js';
 
 const LABEL: Record<NodeStatus, string> = {
-  active: '( ) ACTIVA',
-  current: '>> AQUÍ',
-  broken: '(!) ROTA',
-  fixed: '(ok) ARREGLADA',
+  active: 'Por cruzar',
+  current: 'Estás aquí',
+  broken: 'Rota',
+  fixed: 'Arreglada',
 };
 const COLOR: Record<NodeStatus, string> = {
-  active: TEXT,
+  active: MUTED,
   current: ACCENT,
   broken: BAD,
   fixed: GOOD,
 };
+const ROOM_COLORS: Record<NodeStatus, [wall: number, floor: number]> = {
+  active: [WALL_DARK, FLOOR_DARK],
+  current: [WALL, FLOOR],
+  broken: [WALL_BROKEN, FLOOR_BROKEN],
+  fixed: [WALL_FIXED, FLOOR_FIXED],
+};
 
+/** Ícono de estado: cada uno con forma propia, para no depender del color. */
+function statusIcon(g: Phaser.GameObjects.Graphics, st: NodeStatus, x: number, y: number) {
+  if (st === 'active') g.lineStyle(3, EDGE).strokeCircle(x, y, 8);
+  else if (st === 'current') g.fillStyle(FOCUS).fillTriangle(x - 7, y - 9, x - 7, y + 9, x + 9, y);
+  else if (st === 'broken')
+    g.lineStyle(4, 0xff9a8c)
+      .lineBetween(x - 7, y - 7, x + 7, y + 7)
+      .lineBetween(x - 7, y + 7, x + 7, y - 7);
+  else
+    g.lineStyle(4, 0x8be3ae)
+      .lineBetween(x - 8, y, x - 2, y + 7)
+      .lineBetween(x - 2, y + 7, x + 9, y - 8);
+}
+
+/** El sistema completo: un edificio en corte, una habitación por nodo. */
 export class MapScene extends Phaser.Scene {
   constructor() {
     super('map');
   }
 
   create() {
-    this.cameras.main.setBackgroundColor(BG);
+    setupCamera(this);
+    fadeIn(this);
     const s = getSession();
     const path = pathOf(s.level);
     const statuses = nodeStatuses(s);
+    const attack = s.state.phase === 'attack';
+    const cur = Math.max(0, path.indexOf(s.state.nodeId));
 
-    const phaseText =
-      s.state.phase === 'attack'
-        ? 'PASADA DE ATAQUE: las defensas están rotas, ábrete camino.'
-        : 'PASADA DE DEFENSA: el sistema está en revisión. Elige el arreglo correcto.';
-    this.add.text(40, 28, s.level.owaspCategory, style(SIZE_BODY, MUTED));
-    this.add.text(40, 62, phaseText, style(SIZE_BODY + 2, ACCENT, W - 80));
-    this.add
-      .text(W - 40, 28, `Puntaje: ${currentScore()}   Errores: ${s.state.errors}`, style(SIZE_BODY))
-      .setOrigin(1, 0);
+    header(this, s.level.owaspCategory, currentScore(), s.state.errors);
+    const first = s.moves.length === 0;
+    this.add.text(
+      40,
+      62,
+      attack ? 'Pasada de ataque: ábrete camino' : 'Pasada de defensa: detén a la vulnerabilidad',
+      style(34, attack ? ACCENT : GOOD, undefined, 750),
+    );
+    this.add.text(
+      40,
+      112,
+      first
+        ? s.level.playerIs
+        : attack
+          ? 'Las defensas están rotas. El rastro coral muestra por dónde has pasado.'
+          : 'El sistema está en revisión. Elige el arreglo correcto en cada habitación marcada.',
+      style(SIZE_BODY, TEXT, 1120),
+    );
 
-    const boxW = 170;
-    const gap = 30;
-    const total = path.length * boxW + (path.length - 1) * gap;
-    const x0 = (W - total) / 2;
-    const y = 280;
+    const gap = 8;
+    const x0 = 40;
+    const rw = (W - 80 - gap * (path.length - 1)) / path.length;
+    const top = 264;
+    const rh = 216;
+    const floorY = top + rh - 26;
+
+    const g = this.add.graphics();
+    // Azotea, muros y suelo del edificio.
+    g.fillStyle(INK).fillRoundedRect(x0 - 12, top - 14, W - 80 + 24, rh + 28, 12);
+    g.fillStyle(INK)
+      .fillRect(x0 + 60, top - 44, 90, 34)
+      .fillRect(W - 250, top - 62, 14, 52);
+    g.fillStyle(FOCUS).fillCircle(W - 243, top - 66, 6);
+    g.fillStyle(0x0f1529).fillRect(-400, top + rh + 14, W + 800, 4);
+
+    const centers: number[] = [];
     path.forEach((id, i) => {
       const node = s.level.nodes.find((n) => n.id === id);
       const st = statuses.get(id) ?? 'active';
-      const x = x0 + i * (boxW + gap);
-      const box = this.add.rectangle(x, y, boxW, 150, PANEL).setOrigin(0, 0);
-      box.setStrokeStyle(st === 'current' ? 6 : 2, st === 'current' ? FOCUS : EDGE);
-      this.add.text(x + 10, y + 12, node?.name ?? id, style(SIZE_SMALL, TEXT, boxW - 20));
-      this.add.text(x + 10, y + 100, LABEL[st], style(SIZE_SMALL, COLOR[st], boxW - 20));
-      if (i < path.length - 1) this.add.text(x + boxW + 4, y + 62, '→', style(SIZE_BODY, MUTED));
-      if (st === 'current') {
-        this.add.text(x + boxW / 2, y - 46, 'TÚ ▼', style(SIZE_BODY + 4, ACCENT)).setOrigin(0.5);
-      }
+      const x = x0 + i * (rw + gap);
+      const cx = x + rw / 2;
+      centers.push(cx);
+      const [wall, floor] = ROOM_COLORS[st];
+      g.fillStyle(wall).fillRect(x, top, rw, rh);
+      g.fillStyle(floor).fillRect(x, floorY - 4, rw, 30);
+      // Vano entre habitaciones.
+      if (i > 0) g.fillStyle(wall).fillRect(x - gap, floorY - 66, gap, 66);
+
+      const enc = s.level.encounters.find((e) => e.id === node?.encounterId);
+      const prop = enc
+        ? makeProp(this, enc.stage, cx + 18, floorY).root
+        : makeVault(this, cx, floorY);
+      prop.setScale(0.6).setAlpha(st === 'active' ? 0.55 : 1);
+      if (st === 'current') g.lineStyle(5, FOCUS).strokeRect(x + 2, top + 2, rw - 4, rh - 4);
+
+      this.add
+        .text(
+          cx,
+          top + rh + 34,
+          node?.name ?? id,
+          style(20, st === 'active' ? MUTED : TEXT, rw - 8, 700),
+        )
+        .setOrigin(0.5, 0)
+        .setAlign('center');
+      const label = this.add
+        .text(cx + 14, top + rh + 102, LABEL[st], style(SIZE_SMALL, COLOR[st], undefined, 600))
+        .setOrigin(0.5);
+      statusIcon(g, st, cx - label.width / 2 - 4, top + rh + 102);
     });
 
-    this.add
-      .text(W / 2, 520, '[ Enter ]  Entrar al nodo', style(SIZE_BODY + 8, ACCENT))
-      .setOrigin(0.5);
-    footer(this, 'Enter o Espacio para continuar.');
+    // Rastro: en el ataque, hasta donde has llegado; en la defensa, el recorrido completo que hubo.
+    const to = attack ? cur : path.length - 1;
+    const trail = this.add.graphics();
+    const endX = attack ? (centers[cur] ?? x0) - 72 : (centers[to] ?? x0);
+    for (let x = x0 + 10; x < endX; x += 18) trail.fillStyle(CORAL).fillCircle(x, floorY - 14, 4);
 
-    const go = () => this.scene.start('encounter');
+    const heroX = (centers[cur] ?? x0) - 70;
+    const hero = new Hero(this, heroX, floorY, s.level.avatar).setScale(0.64);
+    const reduced = motionReduced();
+    if (!reduced) {
+      hero.breathe();
+      if (attack && cur > 0) {
+        // Llega caminando desde la habitación que acaba de cruzar.
+        hero.x = centers[cur - 1] ?? heroX;
+        this.tweens.add({ targets: hero, x: heroX, duration: 520, ease: 'Sine.easeInOut' });
+      }
+    }
+
+    this.add
+      .text(W / 2, 655, 'Enter: entrar a la habitación', style(26, ACCENT, undefined, 700))
+      .setOrigin(0.5);
+    footer(this, 'Enter, Espacio o clic para continuar.');
+
+    let leaving = false;
+    const go = () => {
+      if (leaving) return;
+      leaving = true;
+      if (reduced) {
+        this.scene.start('encounter');
+        return;
+      }
+      const cam = this.cameras.main;
+      cam.pan(centers[cur] ?? W / 2, top + rh / 2, 240, 'Sine.easeIn');
+      cam.zoomTo(RENDER * 2.6, 240, 'Sine.easeIn');
+      this.time.delayedCall(240, () => this.scene.start('encounter'));
+    };
     const onKey = (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && go();
     this.input.keyboard?.on('keydown', onKey);
-    this.events.once('shutdown', () => this.input.keyboard?.off('keydown', onKey));
+    this.input.on('pointerdown', go);
+    this.events.once('shutdown', () => {
+      this.input.keyboard?.off('keydown', onKey);
+      this.input.off('pointerdown', go);
+    });
   }
 }

@@ -26,6 +26,8 @@ export interface PanelOptions {
   /** Si existe, se muestra "Pregúntale al auditor". Devuelve null si el tutor no está disponible. */
   ask?: (question: string) => Promise<AskResult | null>;
   closeLabel?: string;
+  /** Panel apoyado abajo para no tapar el escenario. */
+  docked?: boolean;
   onClose: () => void;
 }
 
@@ -88,10 +90,11 @@ function mountModal(
   primary: HTMLElement,
   onClose: () => void,
   beforeClose?: () => void,
+  docked = false,
 ): () => void {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const openedAt = performance.now();
-  const overlay = el('div', 'overlay');
+  const overlay = el('div', docked ? 'overlay docked' : 'overlay');
   overlay.append(dialog);
 
   let closed = false;
@@ -144,11 +147,13 @@ function mountModal(
 /** Abre el panel de explicación y devuelve una función que lo cierra. */
 export function openPanel(opts: PanelOptions): () => void {
   const dialog = dialogShell('panel-title', opts.title);
+  const body = el('div', opts.docked && opts.lines.length > 1 ? 'columns' : undefined);
+  dialog.append(body);
   for (const line of opts.lines) {
     const p = el('p');
     if (line.label) p.append(el('span', 'label', `${line.label}: `));
     p.append(document.createTextNode(line.text));
-    dialog.append(p);
+    body.append(p);
   }
   if (opts.source) dialog.append(sourceLine(opts.source));
 
@@ -218,7 +223,7 @@ export function openPanel(opts: PanelOptions): () => void {
   close.type = 'button';
   actions.append(close);
   dialog.append(actions, live);
-  return mountModal(dialog, close, opts.onClose, () => stopAudio?.());
+  return mountModal(dialog, close, opts.onClose, () => stopAudio?.(), opts.docked);
 }
 
 /** Diálogo de ranking: alias + envío + top 20. Alias y puntajes se muestran SOLO como texto. */

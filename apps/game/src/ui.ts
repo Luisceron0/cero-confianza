@@ -1,62 +1,124 @@
 import Phaser from 'phaser';
-import { EDGE, FOCUS, PANEL, SIZE_BODY, style, TEXT, MUTED } from './theme.js';
+import {
+  ACCENT,
+  EDGE,
+  FOCUS,
+  MUTED,
+  PANEL,
+  PANEL_OFF,
+  SIZE_BODY,
+  SIZE_SMALL,
+  style,
+  TEXT,
+} from './theme.js';
 
 export interface ChoiceItem {
   label: string;
 }
 
+export interface ChoiceArea {
+  x: number;
+  y: number;
+  width: number;
+  /** Columnas de la cuadrícula. */
+  cols: number;
+  /** Espacio libre arriba de cada tarjeta para una ilustración. */
+  artHeight?: number;
+  onFocus?: (index: number) => void;
+}
+
 export interface ChoiceList {
-  /** Marca una opción como descartada (ícono [X] + etiqueta, no solo color). */
+  /** Marca una opción como descartada (ícono X + etiqueta, no solo color). */
   disable(index: number): void;
   enabledCount(): number;
   destroy(): void;
+  /** Centro de la zona de ilustración de cada tarjeta. */
+  art: readonly { x: number; y: number }[];
 }
 
+const GAP = 12;
+const PAD = 14;
+const BADGE = 46;
+const OFF = 'Descartada: ';
+
 /**
- * Lista de opciones con foco siempre visible: marco grueso amarillo + marcador ">" (no depende
- * del color solo). Teclado: flechas, 1-9, Enter/Espacio. También ratón. Contenido solo como texto.
+ * Tarjetas con foco siempre visible: marco grueso amarillo + número resaltado (no depende solo del
+ * color). Teclado: flechas, 1-9, Enter/Espacio. También ratón. Contenido solo como texto.
  */
 export function createChoiceList(
   scene: Phaser.Scene,
   items: readonly ChoiceItem[],
-  area: { x: number; y: number; width: number },
+  area: ChoiceArea,
   onChoose: (index: number) => void,
 ): ChoiceList {
   const disabled = new Set<number>();
   const boxes: Phaser.GameObjects.Rectangle[] = [];
+  const badges: Phaser.GameObjects.Graphics[] = [];
+  const numbers: Phaser.GameObjects.Text[] = [];
   const texts: Phaser.GameObjects.Text[] = [];
-  const pad = 12;
-  let y = area.y;
-  items.forEach((item, i) => {
-    const text = scene.add.text(
-      area.x + pad + 34,
-      y + pad,
-      `${i + 1}. ${item.label}`,
-      style(SIZE_BODY, TEXT, area.width - 2 * pad - 34),
-    );
-    const h = text.height + 2 * pad;
-    const box = scene.add
-      .rectangle(area.x, y, area.width, h, PANEL)
-      .setOrigin(0, 0)
-      .setStrokeStyle(2, EDGE)
-      .setInteractive({ useHandCursor: true });
-    box.on('pointerover', () => !disabled.has(i) && setFocus(i));
-    box.on('pointerdown', () => choose(i));
-    scene.children.bringToTop(text);
-    boxes.push(box);
-    texts.push(text);
-    y += h + 10;
-  });
+  const art: { x: number; y: number }[] = [];
+  const artH = area.artHeight ?? 0;
+  const { cols } = area;
+  const w = (area.width - GAP * (cols - 1)) / cols;
+  const wrap = w - PAD * 2 - BADGE;
 
-  const marker = scene.add.text(area.x + pad, area.y + pad, '>', style(SIZE_BODY, '#ffd166'));
+  // La altura se reserva con el texto más largo posible (descartada) para que nada salte.
+  const made = items.map((item) => {
+    const t = scene.add.text(0, 0, artH ? item.label : OFF + item.label, style(20, TEXT, wrap));
+    const h = t.height;
+    return { t: t.setText(item.label), h };
+  });
+  let y = area.y;
+  for (let row = 0; row * cols < items.length; row++) {
+    const cells = made.slice(row * cols, row * cols + cols);
+    const h = Math.max(...cells.map((c) => c.h)) + PAD * 2 + artH;
+    cells.forEach(({ t }, c) => {
+      const i = row * cols + c;
+      const x = area.x + c * (w + GAP);
+      const box = scene.add
+        .rectangle(x, y, w, h, PANEL)
+        .setOrigin(0, 0)
+        .setStrokeStyle(2, EDGE)
+        .setInteractive({ useHandCursor: true });
+      box.on('pointerover', () => !disabled.has(i) && setFocus(i));
+      box.on('pointerdown', () => choose(i));
+      const midY = y + artH + (h - artH) / 2;
+      t.setPosition(x + PAD + BADGE, midY).setOrigin(0, 0.5);
+      badges.push(scene.add.graphics().setPosition(x + PAD + 15, midY));
+      numbers.push(
+        scene.add
+          .text(x + PAD + 15, midY, String(i + 1), style(SIZE_SMALL, TEXT, undefined, 700))
+          .setOrigin(0.5),
+      );
+      scene.children.bringToTop(t);
+      boxes.push(box);
+      texts.push(t);
+      art.push({ x: x + w / 2, y: y + artH / 2 });
+    });
+    y += h + GAP;
+  }
+
   let focus = 0;
 
+  function paintBadge(i: number) {
+    const g = badges[i]?.clear();
+    if (!g) return;
+    const on = i === focus && !disabled.has(i);
+    if (disabled.has(i)) {
+      g.lineStyle(4, EDGE).lineBetween(-8, -8, 8, 8).lineBetween(-8, 8, 8, -8);
+    } else if (on) g.fillStyle(FOCUS).fillCircle(0, 0, 16);
+    else g.lineStyle(2, EDGE).strokeCircle(0, 0, 15);
+    numbers[i]?.setVisible(!disabled.has(i)).setColor(on ? '#141b34' : TEXT);
+  }
+
   function setFocus(i: number) {
+    if (i !== focus) area.onFocus?.(i);
     focus = i;
     boxes.forEach((b, k) => {
-      b.setStrokeStyle(k === i ? 5 : 2, k === i ? FOCUS : EDGE);
+      const on = k === i && !disabled.has(k);
+      b.setStrokeStyle(on ? 5 : 2, on ? FOCUS : EDGE);
+      paintBadge(k);
     });
-    marker.setPosition(area.x + pad, (boxes[i]?.y ?? 0) + pad).setVisible(!disabled.has(i));
   }
 
   function firstEnabled(from: number, dir: 1 | -1): number {
@@ -67,13 +129,21 @@ export function createChoiceList(
     return from;
   }
 
+  /** Sube o baja una fila; si ahí no hay opción disponible, pasa a la siguiente en orden. */
+  function vertical(dir: 1 | -1): number {
+    const to = focus + dir * cols;
+    return to >= 0 && to < items.length && !disabled.has(to) ? to : firstEnabled(focus, dir);
+  }
+
   function choose(i: number) {
     if (!disabled.has(i)) onChoose(i);
   }
 
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') setFocus(firstEnabled(focus, 1));
-    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') setFocus(firstEnabled(focus, -1));
+    if (e.key === 'ArrowRight') setFocus(firstEnabled(focus, 1));
+    else if (e.key === 'ArrowLeft') setFocus(firstEnabled(focus, -1));
+    else if (e.key === 'ArrowDown') setFocus(vertical(1));
+    else if (e.key === 'ArrowUp') setFocus(vertical(-1));
     else if (e.key === 'Enter' || e.key === ' ') choose(focus);
     else if (/^[1-9]$/.test(e.key)) {
       const idx = Number(e.key) - 1;
@@ -89,19 +159,33 @@ export function createChoiceList(
   return {
     disable(i) {
       disabled.add(i);
-      texts[i]?.setText(`[X] DESCARTADA: ${items[i]?.label ?? ''}`).setColor(MUTED);
-      boxes[i]?.setFillStyle(0x181b27).disableInteractive();
-      if (disabled.has(focus)) setFocus(firstEnabled(focus, 1));
+      texts[i]?.setText(OFF + (items[i]?.label ?? '')).setColor(MUTED);
+      boxes[i]?.setFillStyle(PANEL_OFF).disableInteractive();
+      setFocus(disabled.has(focus) ? firstEnabled(focus, 1) : focus);
     },
+    art,
     enabledCount: () => items.length - disabled.size,
     destroy() {
       scene.input.keyboard?.off('keydown', onKey);
-      [...boxes, ...texts, marker].forEach((o) => o.destroy());
+      [...boxes, ...texts, ...badges, ...numbers].forEach((o) => o.destroy());
     },
   };
 }
 
 /** Pie de ayuda con la tecla que continúa. */
-export function footer(scene: Phaser.Scene, text: string, y = 676) {
-  return scene.add.text(40, y, text, style(18, MUTED));
+export function footer(scene: Phaser.Scene, text: string, y = 684) {
+  return scene.add.text(40, y, text, style(SIZE_SMALL, MUTED));
+}
+
+/** Cabecera común: dónde estás a la izquierda, marcador a la derecha. */
+export function header(scene: Phaser.Scene, left: string, score: number, errors: number) {
+  scene.add.text(40, 16, left, style(SIZE_BODY, TEXT, undefined, 700));
+  scene.add
+    .text(1240, 16, `Puntaje: ${score}   Errores: ${errors}`, style(SIZE_BODY, ACCENT))
+    .setOrigin(1, 0);
+}
+
+/** Entrada suave de escena; corta para no frenar el ritmo. */
+export function fadeIn(scene: Phaser.Scene) {
+  scene.cameras.main.fadeIn(180, 20, 27, 52);
 }

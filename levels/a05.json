@@ -3,6 +3,7 @@
   "owaspCategory": "A05:2025 Inyección",
   "title": "La comilla que cambió la consulta",
   "playerIs": "Eres un dato de entrada. Si el sistema te trata como parte del código en lugar de como un simple valor, puedes cambiar la forma de la consulta.",
+  "avatar": "dato",
   "closing": "La inyección no se arregla filtrando lo que parece malo. Se arregla separando siempre los datos del código, en todas las consultas, incluidas las de los registros (logs).",
   "startNodeId": "formulario",
   "finalNodeId": "base-de-datos",
@@ -79,7 +80,8 @@
           "label": "Enviar la petición directamente al servidor, sin pasar por el formulario",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "around"
         },
         {
           "id": "rellenar-bien",
@@ -87,7 +89,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "Con datos normales no cambias nada. Tu ventaja está justo en lo que la validación del navegador no llega a ver."
-          }
+          },
+          "motion": "front"
         },
         {
           "id": "pedir-clave",
@@ -95,9 +98,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Tú eres un dato, no una persona. No puedes convencer a nadie: solo puedes viajar por el sistema."
-          }
+          },
+          "motion": "wait"
         }
-      ]
+      ],
+      "stage": "formulario"
     },
     {
       "id": "enc-borde",
@@ -115,7 +120,8 @@
           "label": "Cambiar la forma del dato para que no coincida con ningún patrón conocido",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "disguise"
         },
         {
           "id": "mismo-patron",
@@ -123,7 +129,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "La lista negra reconoce ese patrón tal cual y lo detiene. Busca algo que no tenga contemplado."
-          }
+          },
+          "motion": "front"
         },
         {
           "id": "esperar-waf",
@@ -131,9 +138,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Las defensas no se apagan solas. Tienes que encontrar lo que no tienen en cuenta."
-          }
+          },
+          "motion": "wait"
         }
-      ]
+      ],
+      "stage": "lista"
     },
     {
       "id": "enc-api",
@@ -151,7 +160,8 @@
           "label": "Aprovechar un caso que la limpieza no tuvo en cuenta",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "through"
         },
         {
           "id": "caracter-limpiado",
@@ -159,7 +169,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "La limpieza quita esos caracteres antes de que lleguen más lejos."
-          }
+          },
+          "motion": "front"
         },
         {
           "id": "dato-vacio",
@@ -167,9 +178,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Un dato vacío no cambia la estructura de nada, así que no abre ningún camino."
-          }
+          },
+          "motion": "shrink"
         }
-      ]
+      ],
+      "stage": "limpieza"
     },
     {
       "id": "enc-registro",
@@ -187,7 +200,8 @@
           "label": "Viajar en una cabecera HTTP que el registro guarda sin tratarla",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "ride"
         },
         {
           "id": "viajar-en-cuerpo",
@@ -195,7 +209,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "Esa parte ya pasó por las revisiones anteriores. Busca un camino que nadie vigile."
-          }
+          },
+          "motion": "front"
         },
         {
           "id": "evitar-registro",
@@ -203,7 +218,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "Un log que arma su consulta con texto sí ejecuta: es otra consulta a la base de datos."
-          }
+          },
+          "motion": "home"
         },
         {
           "id": "borrar-cabeceras",
@@ -211,9 +227,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Sin cabeceras no llevas nada que el registro pueda guardar."
-          }
+          },
+          "motion": "shrink"
         }
-      ]
+      ],
+      "stage": "registro"
     },
     {
       "id": "enc-datos",
@@ -231,7 +249,8 @@
           "label": "Dejar que el texto se una a la consulta y se interprete como estructura",
           "effect": {
             "kind": "breach"
-          }
+          },
+          "motion": "merge"
         },
         {
           "id": "ser-parametro",
@@ -239,7 +258,8 @@
           "effect": {
             "kind": "bounce",
             "hint": "Aquí la consulta se arma uniendo texto. No hay parámetros que te traten como un simple dato."
-          }
+          },
+          "motion": "front"
         },
         {
           "id": "repetir",
@@ -247,9 +267,11 @@
           "effect": {
             "kind": "bounce",
             "hint": "Repetir no cambia la estructura de la consulta, así que no consigues nada nuevo."
-          }
+          },
+          "motion": "repeat"
         }
-      ]
+      ],
+      "stage": "consulta"
     }
   ],
   "fixes": [

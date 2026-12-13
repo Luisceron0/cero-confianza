@@ -3,7 +3,22 @@ import { leaderboard, submitScore } from '../api.js';
 import { feedback } from '../feedback.js';
 import { openRanking } from '../overlay.js';
 import { getSession, startSessionOnline } from '../session.js';
-import { ACCENT, BG, GOOD, MUTED, SIZE_BODY, SIZE_TITLE, style, W } from '../theme.js';
+import {
+  ACCENT,
+  FLOOR_DARK,
+  FLOOR_FIXED,
+  GOOD,
+  INK,
+  setupCamera,
+  SIZE_BODY,
+  style,
+  TEXT,
+  W,
+  WALL_FIXED,
+} from '../theme.js';
+import { Hero } from '../stage/hero.js';
+import { makeProp, makeVault } from '../stage/props.js';
+import { fadeIn, footer } from '../ui.js';
 import { scoreOf } from '@cero-confianza/core';
 
 export class ResultScene extends Phaser.Scene {
@@ -12,27 +27,37 @@ export class ResultScene extends Phaser.Scene {
   }
 
   create() {
-    this.cameras.main.setBackgroundColor(BG);
+    setupCamera(this);
+    fadeIn(this);
     const s = getSession();
-    feedback(this, 'large', W / 2, 120); // la partida terminó: momento de mayor impacto
-    this.add.text(W / 2, 90, 'Sistema asegurado', style(SIZE_TITLE + 8, GOOD)).setOrigin(0.5);
-    this.add
-      .text(W / 2, 190, `Puntaje: ${scoreOf(s.state)}`, style(SIZE_TITLE, ACCENT))
-      .setOrigin(0.5);
-    this.add
-      .text(
-        W / 2,
-        260,
-        `Aciertos puntuados: ${s.state.scored}   Errores: ${s.state.errors}   Turnos: ${s.state.turns}`,
-        style(SIZE_BODY, MUTED),
-      )
-      .setOrigin(0.5);
-    this.add
-      .text(W / 2, 360, s.level.closing, style(SIZE_BODY + 2, '#f2f2f2', 900))
-      .setOrigin(0.5, 0);
-    this.add
-      .text(W / 2, 600, '[ Enter ]  Jugar de nuevo', style(SIZE_TITLE - 8, ACCENT))
-      .setOrigin(0.5);
+
+    // La vulnerabilidad queda fuera y el dato, a salvo detrás del último arreglo.
+    const last = s.level.nodes.filter((n) => n.fixId).at(-1);
+    const enc = s.level.encounters.find((e) => e.id === last?.encounterId);
+    const floorY = 330;
+    const g = this.add.graphics();
+    g.fillStyle(INK).fillRoundedRect(632, 32, 616, 336, 14);
+    g.fillStyle(WALL_FIXED).fillRoundedRect(640, 40, 600, 320, 8);
+    g.fillStyle(FLOOR_FIXED).fillRect(640, floorY - 6, 600, 36);
+    // Calle: la vulnerabilidad terminó fuera del edificio.
+    g.fillStyle(FLOOR_DARK).fillRoundedRect(420, floorY - 2, 212, 10, 4);
+    if (enc) makeProp(this, enc.stage, 860, floorY);
+    makeVault(this, 1120, floorY);
+    const hero = new Hero(this, 560, floorY, s.level.avatar).look('dizzy').setAngle(-14);
+    hero.setDepth(1);
+    feedback(this, 'large', 640, floorY - 60); // la partida terminó: momento de mayor impacto
+
+    this.add.text(40, 36, 'Sistema asegurado', style(52, GOOD, 480, 800));
+    this.add.text(40, 170, `${scoreOf(s.state)} puntos`, style(44, ACCENT, undefined, 800));
+    this.add.text(
+      40,
+      236,
+      `Aciertos puntuados: ${s.state.scored}\nErrores: ${s.state.errors}\nTurnos: ${s.state.turns}`,
+      style(SIZE_BODY, TEXT),
+    );
+    this.add.text(40, 424, s.level.closing, style(32, TEXT, W - 80, 500));
+    this.add.text(40, 590, 'Enter: jugar de nuevo', style(26, ACCENT, undefined, 700));
+    footer(this, 'Esc: volver a los casos.');
 
     let busy = false;
     const again = () => {
@@ -55,14 +80,13 @@ export class ResultScene extends Phaser.Scene {
       });
     };
     if (token) {
-      this.add
-        .text(W / 2, 520, '[ R ]  Enviar al ranking', style(SIZE_BODY + 4, ACCENT))
-        .setOrigin(0.5);
+      this.add.text(420, 590, 'R: enviar al ranking', style(26, ACCENT, undefined, 700));
     }
     this.time.delayedCall(150, () => {
       const onKey = (e: KeyboardEvent) => {
         if (e.key === 'Enter' || e.key === ' ') again();
         else if (e.key === 'r' || e.key === 'R') showRanking();
+        else if (e.key === 'Escape' && !busy) this.scene.start('menu');
       };
       this.input.keyboard?.on('keydown', onKey);
       this.events.once('shutdown', () => this.input.keyboard?.off('keydown', onKey));

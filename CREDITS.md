@@ -8,11 +8,13 @@ Cada panel enlaza su fuente.
 
 ## Tipografía / Fonts
 
-Se usa la pila de fuentes del sistema (`system-ui`, `Segoe UI`, `Arial`). No se distribuye ninguna fuente.
+[Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/), del Braille Institute, diseñada para
+distinguir letras parecidas. Licencia SIL Open Font License 1.1. Se sirve desde el propio sitio mediante el
+paquete `@fontsource-variable/atkinson-hyperlegible-next`.
 
 ## Audio
 
-Narración generada en el build con Amazon Polly (voz neural es-MX) a partir de los textos del propio
+Narración generada en el build con Amazon Polly (voz Mia, es-MX, motor estándar) a partir de los textos del propio
 juego; los MP3 se generan con `npm run audio -w @cero-confianza/scripts`. No hay música ni efectos
 de sonido de terceros.
 

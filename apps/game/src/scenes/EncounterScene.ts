@@ -1,16 +1,20 @@
 import Phaser from 'phaser';
 import { choose, currentScore, getSession } from '../session.js';
-import { ACCENT, BAD, BG, MUTED, SIZE_BODY, style, TEXT, W } from '../theme.js';
+import { ACCENT, BAD, GOOD, SIZE_BODY, style, setupCamera, TEXT, W } from '../theme.js';
 import { apiEnabled, ask } from '../api.js';
 import { audioUrlFor } from '../audio.js';
 import { feedback } from '../feedback.js';
 import { openPanel, type PanelOptions } from '../overlay.js';
-import { createChoiceList, footer, type ChoiceList } from '../ui.js';
+import { StageView, FLOOR_Y } from '../stage/stage-view.js';
+import { PROP_X } from '../stage/choreography.js';
+import { createChoiceList, fadeIn, footer, header, type ChoiceList } from '../ui.js';
 
 /** Un encuentro (pasada de ataque) o una elección de arreglo (pasada de defensa). */
 export class EncounterScene extends Phaser.Scene {
   private list: ChoiceList | null = null;
-  private feedback: Phaser.GameObjects.Text | null = null;
+  /** Voz del juego: pregunta, pista o resultado. */
+  private narration: Phaser.GameObjects.Text | null = null;
+  private stage: StageView | null = null;
 
   constructor() {
     super('encounter');
@@ -19,11 +23,13 @@ export class EncounterScene extends Phaser.Scene {
   init() {
     // Reinicio de estado de escena (la instancia se reutiliza).
     this.list = null;
-    this.feedback = null;
+    this.narration = null;
+    this.stage = null;
   }
 
   create() {
-    this.cameras.main.setBackgroundColor(BG);
+    setupCamera(this);
+    fadeIn(this);
     const s = getSession();
     const p = s.state.pending;
     if (!p) {
@@ -31,50 +37,74 @@ export class EncounterScene extends Phaser.Scene {
       return;
     }
     const node = s.level.nodes.find((n) => n.id === s.state.nodeId);
-    this.add.text(
-      40,
-      24,
-      `${s.level.owaspCategory} · ${node?.name ?? ''}`,
-      style(SIZE_BODY, MUTED),
-    );
-    this.add
-      .text(W - 40, 24, `Puntaje: ${currentScore()}   Errores: ${s.state.errors}`, style(SIZE_BODY))
-      .setOrigin(1, 0);
+    header(this, `${s.level.owaspCategory} · ${node?.name ?? ''}`, currentScore(), s.state.errors);
 
     const enc = p.kind === 'card' ? s.level.encounters.find((e) => e.id === p.refId) : undefined;
     const fix = p.kind === 'fix' ? s.level.fixes.find((f) => f.id === p.refId) : undefined;
 
-    let headline: string;
+    // En la pasada de defensa se vuelve a la misma habitación donde ocurrió el ataque.
+    const room = enc ?? s.level.encounters.find((e) => e.id === node?.encounterId);
+    if (!room) throw new Error('decisión sin escenario');
+    const nextId = s.level.edges.find((e) => e.from === s.state.nodeId)?.to;
+    const stage = new StageView(this, {
+      stage: room.stage,
+      avatar: s.level.avatar,
+      defenseName: room.defenseName,
+      nextName: s.level.nodes.find((n) => n.id === nextId)?.name ?? '',
+    });
+    this.stage = stage;
+
+    let question: string;
     let items: { label: string }[];
     if (enc) {
-      headline = `Defensa: ${enc.defenseName}`;
-      if (enc.teaching)
-        headline += `\nDebilidad: ${enc.weakness}\n(Encuentro de práctica: no puntúa ni resta.)`;
-      headline += '\n¿Cómo la atraviesa tu dato?';
+      question = enc.teaching
+        ? `Encuentro de práctica, no puntúa ni resta. ${enc.weakness}\n¿Cómo cruzas esta defensa?`
+        : '¿Cómo cruzas esta defensa?';
       items = p.order.map((id) => ({ label: enc.cards.find((c) => c.id === id)?.label ?? id }));
     } else if (fix) {
-      headline = 'Sistema en revisión. ¿Qué arreglo corrige la causa raíz?';
+      question = 'La vulnerabilidad va a intentarlo otra vez. ¿Qué arreglo corrige la causa raíz?';
       items = p.order.map((id) => ({ label: fix.options.find((o) => o.id === id)?.label ?? id }));
     } else {
       throw new Error('decisión sin datos');
     }
-    this.add.text(40, 70, headline, style(SIZE_BODY + 2, ACCENT, W - 80));
-    const listTop = enc?.teaching ? 220 : 160;
-    this.feedback = this.add.text(40, 540, '', style(SIZE_BODY, TEXT, W - 80));
-    footer(this, 'Flechas o números para elegir · Enter para confirmar.');
+    const narration = this.add.text(40, 404, question, style(SIZE_BODY, TEXT, W - 80));
+    this.narration = narration;
+    footer(this, 'Flechas o números para elegir. Enter para confirmar o saltar la animación.');
 
-    this.list = createChoiceList(this, items, { x: 40, y: listTop, width: W - 80 }, (i) => {
+    const area = { x: 40, y: 480, width: W - 80, cols: items.length === 3 ? 3 : 2 };
+    this.list = createChoiceList(this, items, area, (i) => {
       const id = p.order[i];
       if (id === undefined) return;
       const out = choose({ kind: p.kind, id });
+      const motion = enc?.cards.find((c) => c.id === id)?.motion;
       if (!out.correct) {
         this.list?.disable(i);
         feedback(this, 'small', W / 2, 600);
-        const prefix = p.kind === 'card' ? 'Pista' : 'Ese arreglo no funciona';
-        this.feedback?.setColor(BAD).setText(`${prefix}: ${out.text}`);
+        const prefix = enc ? 'Pista' : 'Ese arreglo no la detiene';
+        narration.setColor(BAD).setText(`${prefix}: ${out.text}`);
+        stage.perform(motion ?? 'slip');
         return;
       }
-      this.resolve(enc, fix, id, out.text);
+      this.list?.destroy();
+      this.list = null;
+      narration
+        .setFontSize(28)
+        .setColor(enc ? ACCENT : GOOD)
+        .setText(enc ? (enc.cards.find((c) => c.id === id)?.label ?? '') : out.text);
+      const skip = () => stage.finish();
+      // Se registra un instante después para que la tecla que eligió no salte su propia animación.
+      this.time.delayedCall(80, () => {
+        if (!stage.busy) return;
+        this.input.keyboard?.on('keydown-ENTER', skip);
+        this.input.keyboard?.on('keydown-SPACE', skip);
+        this.input.on('pointerdown', skip);
+      });
+      stage.perform(motion ?? 'crash', () => {
+        this.input.keyboard?.off('keydown-ENTER', skip);
+        this.input.keyboard?.off('keydown-SPACE', skip);
+        this.input.off('pointerdown', skip);
+        this.resolve(enc, fix, id, out.text);
+      });
     });
   }
 
@@ -84,11 +114,13 @@ export class EncounterScene extends Phaser.Scene {
     optionId: string,
     explanation: string,
   ) {
-    this.list?.destroy();
-    this.list = null;
-    this.feedback?.destroy();
     // Defensa atravesada = medio; arreglo correcto (la vulnerabilidad se estrella) = grande.
-    feedback(this, enc ? 'medium' : 'large', W / 2, 330);
+    feedback(
+      this,
+      enc ? 'medium' : 'large',
+      enc ? (this.stage?.hero.x ?? PROP_X) : PROP_X - 130,
+      FLOOR_Y - 60,
+    );
     const s = getSession();
     const audioId = enc
       ? `enc:${s.level.id}:${enc.id}`
@@ -96,9 +128,6 @@ export class EncounterScene extends Phaser.Scene {
     const next = () => {
       this.scene.start(getSession().state.phase === 'done' ? 'result' : 'map');
     };
-    this.add
-      .text(W / 2, 330, 'Resolviendo… (se abre el panel de explicación)', style(SIZE_BODY, MUTED))
-      .setOrigin(0.5);
     // Panel como overlay HTML (solo texto). Si el audio no existe, simplemente no hay botón.
     void audioUrlFor(audioId).then((audioUrl) => {
       const source = (enc ?? fix)?.source;
@@ -114,6 +143,8 @@ export class EncounterScene extends Phaser.Scene {
             ]
           : [{ text: explanation }],
         onClose: next,
+        // Abajo y a lo ancho: la escena resuelta queda a la vista mientras se lee.
+        docked: true,
       };
       if (source) opts.source = source;
       const token = s.token;
@@ -121,7 +152,9 @@ export class EncounterScene extends Phaser.Scene {
       if (token && enc && apiEnabled) opts.ask = (q) => ask(token, nodeId, q);
       if (audioUrl) opts.audioUrl = audioUrl;
       // Si la escena cambió mientras se cargaba el audio, no se abre un panel huérfano.
-      if (this.scene.isActive()) openPanel(opts);
+      if (!this.scene.isActive()) return;
+      this.narration?.setVisible(false); // el panel ya lo explica
+      openPanel(opts);
     });
   }
 }

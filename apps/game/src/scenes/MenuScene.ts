@@ -1,10 +1,23 @@
 import Phaser from 'phaser';
 import { LEVELS } from '@cero-confianza/core';
 import { startSessionOnline } from '../session.js';
-import { ACCENT, BG, MUTED, SIZE_BODY, SIZE_TITLE, style, TEXT, W } from '../theme.js';
+import {
+  ACCENT,
+  CORAL,
+  INK,
+  MUTED,
+  setupCamera,
+  SIZE_BODY,
+  SIZE_SMALL,
+  style,
+  TEXT,
+  W,
+  WALL,
+} from '../theme.js';
+import { Hero } from '../stage/hero.js';
 import { openPanel } from '../overlay.js';
-import { loadSettings, nextShake, saveSettings } from '../settings.js';
-import { createChoiceList, footer } from '../ui.js';
+import { loadSettings, motionReduced, nextShake, saveSettings } from '../settings.js';
+import { createChoiceList, fadeIn, footer } from '../ui.js';
 
 export class MenuScene extends Phaser.Scene {
   constructor() {
@@ -12,28 +25,33 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create() {
-    this.cameras.main.setBackgroundColor(BG);
+    setupCamera(this);
+    fadeIn(this);
     const levels = Object.values(LEVELS);
 
-    this.add.text(W / 2, 90, 'CERO CONFIANZA', style(SIZE_TITLE + 16, ACCENT)).setOrigin(0.5);
-    this.add
-      .text(
-        W / 2,
-        160,
-        'Eres la vulnerabilidad. Las defensas son tus enemigos.',
-        style(SIZE_BODY, MUTED),
-      )
-      .setOrigin(0.5);
-    this.add
-      .text(W / 2, 220, 'Elige un nivel (OWASP Top 10:2025)', style(SIZE_BODY + 2, TEXT))
-      .setOrigin(0.5);
+    this.add.text(40, 44, 'Cero Confianza', style(76, TEXT, undefined, 800));
+    this.add.text(
+      44,
+      144,
+      'Eres la vulnerabilidad. Recorre el sistema, cruza sus defensas rotas y después aprende a detenerte.',
+      style(24, TEXT, 720),
+    );
+    this.drawStreet();
+    this.add.text(44, 250, 'Elige un caso', style(SIZE_BODY + 4, ACCENT, undefined, 700));
 
-    const items = levels.map((l) => ({
-      label: `${l.owaspCategory}: ${l.title}${l.fixes.length === 0 ? ' (solo pasada de ataque)' : ''}`,
-    }));
+    const items = levels.map((l) => ({ label: `${l.owaspCategory}\n${l.title}` }));
     let starting = false;
-    const status = this.add.text(W / 2, 600, '', style(SIZE_BODY, MUTED)).setOrigin(0.5);
-    createChoiceList(this, items, { x: 120, y: 270, width: W - 240 }, (i) => {
+    const status = this.add.text(W - 40, 254, '', style(SIZE_BODY, MUTED)).setOrigin(1, 0);
+    const heroes: Hero[] = [];
+    const area = {
+      x: 40,
+      y: 296,
+      width: W - 80,
+      cols: 3,
+      artHeight: 170,
+      onFocus: (i: number) => heroes[i]?.hop(),
+    };
+    const list = createChoiceList(this, items, area, (i) => {
       const level = levels[i];
       if (!level || starting) return;
       starting = true;
@@ -41,10 +59,18 @@ export class MenuScene extends Phaser.Scene {
       // Con API: semilla y token del servidor. Sin API o si falla: modo local, el juego sigue.
       void startSessionOnline(level.id).then(() => this.scene.start('map'));
     });
-    footer(this, 'Flechas o números para elegir · Enter o Espacio para confirmar.');
+    // Cada caso muestra a su protagonista en una ventana encendida.
+    list.art.forEach((p, i) => {
+      const g = this.add.graphics();
+      g.fillStyle(INK).fillRoundedRect(p.x - 84, p.y - 62, 168, 134, 10);
+      g.fillStyle(WALL).fillRoundedRect(p.x - 76, p.y - 54, 152, 118, 5);
+      const hero = new Hero(this, p.x, p.y + 60, levels[i]?.avatar ?? 'dato').setScale(1.15);
+      if (!motionReduced()) heroes[i] = hero.breathe();
+    });
+    footer(this, 'Flechas o números para elegir. Enter o Espacio para confirmar.');
 
     // Accesibilidad: sacudida 100/50/0 % (tecla S) y "reducir destellos" (tecla F).
-    const prefs = this.add.text(W / 2, 640, '', style(SIZE_BODY, MUTED)).setOrigin(0.5);
+    const prefs = this.add.text(40, 644, '', style(SIZE_SMALL, TEXT));
     const showPrefs = () => {
       const st = loadSettings();
       prefs.setText(
@@ -95,5 +121,19 @@ export class MenuScene extends Phaser.Scene {
     };
     this.input.keyboard?.on('keydown', onPref);
     this.events.once('shutdown', () => this.input.keyboard?.off('keydown', onPref));
+  }
+
+  /** Edificio en silueta: una ventana coral entre las apagadas anuncia de qué va el juego. */
+  private drawStreet() {
+    const g = this.add.graphics();
+    g.fillStyle(0x1d2647).fillRoundedRect(850, 40, 390, 236, { tl: 10, tr: 10, bl: 0, br: 0 });
+    for (let r = 0; r < 3; r++)
+      for (let c = 0; c < 6; c++) {
+        const lit = r === 1 && c === 4;
+        g.fillStyle(lit ? CORAL : (r * 5 + c * 3) % 4 === 0 ? WALL : 0x2c3862);
+        g.fillRoundedRect(874 + c * 60, 62 + r * 62, 42, 44, 4);
+      }
+    g.fillStyle(0xffffff).fillCircle(1127, 144, 6).fillCircle(1143, 144, 6);
+    g.fillStyle(INK).fillCircle(1128, 144, 3).fillCircle(1144, 144, 3);
   }
 }
