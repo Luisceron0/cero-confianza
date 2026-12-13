@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { choose, currentScore, getSession } from '../session.js';
+import { choose, getSession } from '../session.js';
 import { ACCENT, BAD, GOOD, SIZE_BODY, style, setupCamera, TEXT, W } from '../theme.js';
 import { announce, speak } from '../announce.js';
 import { apiEnabled, ask } from '../api.js';
@@ -38,7 +38,7 @@ export class EncounterScene extends Phaser.Scene {
       return;
     }
     const node = s.level.nodes.find((n) => n.id === s.state.nodeId);
-    header(this, `${s.level.owaspCategory} · ${node?.name ?? ''}`, currentScore(), s.state.errors);
+    const refreshHeader = header(this, `${s.level.owaspCategory} · ${node?.name ?? ''}`);
 
     const enc = p.kind === 'card' ? s.level.encounters.find((e) => e.id === p.refId) : undefined;
     const fix = p.kind === 'fix' ? s.level.fixes.find((f) => f.id === p.refId) : undefined;
@@ -78,13 +78,23 @@ export class EncounterScene extends Phaser.Scene {
       if (id === undefined) return;
       const out = choose({ kind: p.kind, id });
       const motion = enc?.cards.find((c) => c.id === id)?.motion;
+      refreshHeader();
       if (!out.correct) {
-        this.list?.disable(i);
+        const lost = getSession().state.phase === 'lost';
+        if (lost) {
+          // Tercer fallo: la alarma salta. Se ve la última pista y su animación, luego la pantalla de derrota.
+          this.list?.destroy();
+          this.list = null;
+        } else this.list?.disable(i);
         feedback(this, 'small', W / 2, 600);
         const prefix = enc ? 'Pista' : 'Ese arreglo no la detiene';
         narration.setColor(BAD).setText(`${prefix}: ${out.text}`);
         announce(speak(`${prefix}: ${out.text}`, this.list?.describeFocus() ?? ''));
-        stage.perform(motion ?? 'slip');
+        if (lost) {
+          stage.perform(motion ?? 'slip', () =>
+            this.time.delayedCall(700, () => this.scene.start('lost')),
+          );
+        } else stage.perform(motion ?? 'slip');
         return;
       }
       this.list?.destroy();
@@ -94,7 +104,9 @@ export class EncounterScene extends Phaser.Scene {
         .setColor(enc ? ACCENT : GOOD)
         .setText(enc ? (enc.cards.find((c) => c.id === id)?.label ?? '') : out.text);
       announce(narration.text);
-      const skip = () => stage.finish();
+      const skip = (e?: KeyboardEvent) => {
+        if (!e?.repeat) stage.finish();
+      };
       // Se registra un instante después para que la tecla que eligió no salte su propia animación.
       this.time.delayedCall(80, () => {
         if (!stage.busy) return;

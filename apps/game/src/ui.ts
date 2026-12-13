@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { announce, speak } from './announce.js';
+import { currentScore, getSession } from './session.js';
 import {
   ACCENT,
+  BAD,
   EDGE,
   FOCUS,
   MUTED,
@@ -152,6 +154,8 @@ export function createChoiceList(
   }
 
   const onKey = (e: KeyboardEvent) => {
+    // Mantener una tecla pulsada no puede elegir por ti: cada elección es una pulsación.
+    if (e.repeat) return;
     if (e.key === 'ArrowRight') setFocus(firstEnabled(focus, 1));
     else if (e.key === 'ArrowLeft') setFocus(firstEnabled(focus, -1));
     else if (e.key === 'ArrowDown') setFocus(vertical(1));
@@ -190,12 +194,25 @@ export function footer(scene: Phaser.Scene, text: string, y = 684) {
   return scene.add.text(40, y, text, style(SIZE_SMALL, MUTED));
 }
 
-/** Cabecera común: dónde estás a la izquierda, marcador a la derecha. */
-export function header(scene: Phaser.Scene, left: string, score: number, errors: number) {
+/**
+ * Cabecera común: dónde estás a la izquierda; a la derecha la alarma (fallos de esta pasada) y el
+ * puntaje. La alarma es texto con cifras, no solo color. Devuelve `refresh` para actualizarla al
+ * instante tras cada jugada.
+ */
+export function header(scene: Phaser.Scene, left: string): () => void {
   scene.add.text(40, 16, left, style(SIZE_BODY, TEXT, undefined, 700));
-  scene.add
-    .text(1240, 16, `Puntaje: ${score}   Errores: ${errors}`, style(SIZE_BODY, ACCENT))
-    .setOrigin(1, 0);
+  const right = scene.add.text(1240, 16, '', style(SIZE_BODY, ACCENT)).setOrigin(1, 0);
+  const refresh = () => {
+    const { state, level } = getSession();
+    const last = state.strikes >= level.maxStrikes - 1;
+    right
+      .setColor(last ? BAD : ACCENT)
+      .setText(
+        `Alarma: ${state.strikes} de ${level.maxStrikes}   Puntaje: ${currentScore()}   Errores: ${state.errors}`,
+      );
+  };
+  refresh();
+  return refresh;
 }
 
 /** Entrada suave de escena; corta para no frenar el ritmo. */

@@ -2,6 +2,7 @@ import './zod-config.js'; // debe ir primero: ver el comentario del módulo
 import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
 import Phaser from 'phaser';
 import { EncounterScene } from './scenes/EncounterScene.js';
+import { LostScene } from './scenes/LostScene.js';
 import { MapScene } from './scenes/MapScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { ResultScene } from './scenes/ResultScene.js';
@@ -20,7 +21,7 @@ const game = new Phaser.Game({
   height: H * RENDER,
   backgroundColor: '#141b34',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [MenuScene, MapScene, EncounterScene, ResultScene],
+  scene: [MenuScene, MapScene, EncounterScene, ResultScene, LostScene],
 });
 
 // Solo en desarrollo (smoke test con Playwright); nunca en el build de producción.

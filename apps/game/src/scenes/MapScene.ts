@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { motionReduced } from '../settings.js';
-import { currentScore, getSession, nodeStatuses, pathOf, type NodeStatus } from '../session.js';
+import { getSession, nodeStatuses, pathOf, type NodeStatus } from '../session.js';
 import { announce, speak } from '../announce.js';
 import { Hero } from '../stage/hero.js';
 import { makeProp, makeVault } from '../stage/props.js';
@@ -79,7 +79,7 @@ export class MapScene extends Phaser.Scene {
     const attack = s.state.phase === 'attack';
     const cur = Math.max(0, path.indexOf(s.state.nodeId));
 
-    header(this, s.level.owaspCategory, currentScore(), s.state.errors);
+    header(this, s.level.owaspCategory);
     const first = s.moves.length === 0;
     const heading = attack
       ? 'Pasada de ataque: ábrete camino'
@@ -189,7 +189,7 @@ export class MapScene extends Phaser.Scene {
       cam.zoomTo(RENDER * 2.6, 240, 'Sine.easeIn');
       this.time.delayedCall(240, () => this.scene.start('encounter'));
     };
-    const onKey = (e: KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && go();
+    const onKey = (e: KeyboardEvent) => !e.repeat && (e.key === 'Enter' || e.key === ' ') && go();
     this.input.keyboard?.on('keydown', onKey);
     this.input.on('pointerdown', go);
     this.events.once('shutdown', () => {

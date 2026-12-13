@@ -94,6 +94,7 @@ export class ResultScene extends Phaser.Scene {
     }
     this.time.delayedCall(150, () => {
       const onKey = (e: KeyboardEvent) => {
+        if (e.repeat) return;
         if (e.key === 'Enter' || e.key === ' ') again();
         else if (e.key === 'r' || e.key === 'R') showRanking();
         else if (e.key === 'Escape' && !busy) this.scene.start('menu');
