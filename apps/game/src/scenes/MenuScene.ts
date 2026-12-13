@@ -14,10 +14,15 @@ import {
   W,
   WALL,
 } from '../theme.js';
+import { announce, speak } from '../announce.js';
 import { Hero } from '../stage/hero.js';
 import { openPanel } from '../overlay.js';
 import { loadSettings, motionReduced, nextShake, saveSettings } from '../settings.js';
 import { createChoiceList, fadeIn, footer } from '../ui.js';
+
+const TAGLINE =
+  'Eres la vulnerabilidad. Recorre el sistema, cruza sus defensas rotas y después aprende a detenerte.';
+const MENU_HELP = 'Flechas o números para elegir. Enter o Espacio para confirmar.';
 
 export class MenuScene extends Phaser.Scene {
   constructor() {
@@ -30,12 +35,7 @@ export class MenuScene extends Phaser.Scene {
     const levels = Object.values(LEVELS);
 
     this.add.text(40, 44, 'Cero Confianza', style(76, TEXT, undefined, 800));
-    this.add.text(
-      44,
-      144,
-      'Eres la vulnerabilidad. Recorre el sistema, cruza sus defensas rotas y después aprende a detenerte.',
-      style(24, TEXT, 720),
-    );
+    this.add.text(44, 144, TAGLINE, style(24, TEXT, 720));
     this.drawStreet();
     this.add.text(44, 250, 'Elige un caso', style(SIZE_BODY + 4, ACCENT, undefined, 700));
 
@@ -67,7 +67,8 @@ export class MenuScene extends Phaser.Scene {
       const hero = new Hero(this, p.x, p.y + 60, levels[i]?.avatar ?? 'dato').setScale(1.15);
       if (!motionReduced()) heroes[i] = hero.breathe();
     });
-    footer(this, 'Flechas o números para elegir. Enter o Espacio para confirmar.');
+    footer(this, MENU_HELP);
+    announce(speak('Cero Confianza.', TAGLINE, 'Elige un caso.', list.describeFocus(), MENU_HELP));
 
     // Accesibilidad: sacudida 100/50/0 % (tecla S) y "reducir destellos" (tecla F).
     const prefs = this.add.text(40, 644, '', style(SIZE_SMALL, TEXT));
@@ -86,6 +87,10 @@ export class MenuScene extends Phaser.Scene {
           {
             label: 'Arquitectura',
             text: 'Juegas en el navegador. El sitio se entrega desde CloudFront, que lee un bucket de S3 privado. Cuando envías tu puntaje, la petición pasa por API Gateway, una función Lambda y una tabla DynamoDB. El tutor usa otra Lambda con Amazon Bedrock (Nova Lite) y Guardrails. Las voces se generaron antes con Amazon Polly.',
+          },
+          {
+            label: 'Recorrido',
+            text: 'El sitio: tu navegador → CloudFront → S3 privado. Tu puntaje: tu navegador → API Gateway → Lambda → DynamoDB. El tutor: tu navegador → API Gateway → Lambda → Bedrock con Guardrails.',
           },
           {
             label: 'Valida en el servidor',

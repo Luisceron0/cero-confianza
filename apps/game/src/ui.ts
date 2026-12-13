@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { announce, speak } from './announce.js';
 import {
   ACCENT,
   EDGE,
@@ -31,6 +32,8 @@ export interface ChoiceList {
   /** Marca una opción como descartada (ícono X + etiqueta, no solo color). */
   disable(index: number): void;
   enabledCount(): number;
+  /** Texto de la opción enfocada, para anunciarlo junto al resto de la pantalla. */
+  describeFocus(): string;
   destroy(): void;
   /** Centro de la zona de ilustración de cada tarjeta. */
   art: readonly { x: number; y: number }[];
@@ -99,6 +102,12 @@ export function createChoiceList(
   }
 
   let focus = 0;
+  const describe = (i: number) =>
+    speak(
+      `Opción ${i + 1} de ${items.length}.`,
+      items[i]?.label ?? '',
+      disabled.has(i) ? 'Descartada.' : '',
+    );
 
   function paintBadge(i: number) {
     const g = badges[i]?.clear();
@@ -111,8 +120,11 @@ export function createChoiceList(
     numbers[i]?.setVisible(!disabled.has(i)).setColor(on ? '#141b34' : TEXT);
   }
 
-  function setFocus(i: number) {
-    if (i !== focus) area.onFocus?.(i);
+  function setFocus(i: number, say = true) {
+    if (i !== focus) {
+      area.onFocus?.(i);
+      if (say) announce(describe(i));
+    }
     focus = i;
     boxes.forEach((b, k) => {
       const on = k === i && !disabled.has(k);
@@ -154,15 +166,16 @@ export function createChoiceList(
     }
   };
   scene.input.keyboard?.on('keydown', onKey);
-  setFocus(0);
+  setFocus(0, false);
 
   return {
     disable(i) {
       disabled.add(i);
       texts[i]?.setText(OFF + (items[i]?.label ?? '')).setColor(MUTED);
       boxes[i]?.setFillStyle(PANEL_OFF).disableInteractive();
-      setFocus(disabled.has(focus) ? firstEnabled(focus, 1) : focus);
+      setFocus(disabled.has(focus) ? firstEnabled(focus, 1) : focus, false);
     },
+    describeFocus: () => describe(focus),
     art,
     enabledCount: () => items.length - disabled.size,
     destroy() {

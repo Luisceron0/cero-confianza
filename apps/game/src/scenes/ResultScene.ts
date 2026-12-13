@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { leaderboard, submitScore } from '../api.js';
+import { announce, speak } from '../announce.js';
 import { feedback } from '../feedback.js';
 import { openRanking } from '../overlay.js';
 import { getSession, startSessionOnline } from '../session.js';
@@ -58,6 +59,15 @@ export class ResultScene extends Phaser.Scene {
     this.add.text(40, 424, s.level.closing, style(32, TEXT, W - 80, 500));
     this.add.text(40, 590, 'Enter: jugar de nuevo', style(26, ACCENT, undefined, 700));
     footer(this, 'Esc: volver a los casos.');
+    announce(
+      speak(
+        'Sistema asegurado.',
+        `${scoreOf(s.state)} puntos.`,
+        `Aciertos puntuados: ${s.state.scored}. Errores: ${s.state.errors}. Turnos: ${s.state.turns}.`,
+        s.level.closing,
+        'Enter: jugar de nuevo. Esc: volver a los casos.',
+      ),
+    );
 
     let busy = false;
     const again = () => {

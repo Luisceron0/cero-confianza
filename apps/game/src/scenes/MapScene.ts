@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { motionReduced } from '../settings.js';
 import { currentScore, getSession, nodeStatuses, pathOf, type NodeStatus } from '../session.js';
+import { announce, speak } from '../announce.js';
 import { Hero } from '../stage/hero.js';
 import { makeProp, makeVault } from '../stage/props.js';
 import {
@@ -80,22 +81,16 @@ export class MapScene extends Phaser.Scene {
 
     header(this, s.level.owaspCategory, currentScore(), s.state.errors);
     const first = s.moves.length === 0;
-    this.add.text(
-      40,
-      62,
-      attack ? 'Pasada de ataque: ábrete camino' : 'Pasada de defensa: detén a la vulnerabilidad',
-      style(34, attack ? ACCENT : GOOD, undefined, 750),
-    );
-    this.add.text(
-      40,
-      112,
-      first
-        ? s.level.playerIs
-        : attack
-          ? 'Las defensas están rotas. El rastro coral muestra por dónde has pasado.'
-          : 'El sistema está en revisión. Elige el arreglo correcto en cada habitación marcada.',
-      style(SIZE_BODY, TEXT, 1120),
-    );
+    const heading = attack
+      ? 'Pasada de ataque: ábrete camino'
+      : 'Pasada de defensa: detén a la vulnerabilidad';
+    const intro = first
+      ? s.level.playerIs
+      : attack
+        ? 'Las defensas están rotas. El rastro coral muestra por dónde has pasado.'
+        : 'El sistema está en revisión. Elige el arreglo correcto en cada habitación marcada.';
+    this.add.text(40, 62, heading, style(34, attack ? ACCENT : GOOD, undefined, 750));
+    this.add.text(40, 112, intro, style(SIZE_BODY, TEXT, 1120));
 
     const gap = 8;
     const x0 = 40;
@@ -170,6 +165,16 @@ export class MapScene extends Phaser.Scene {
       .text(W / 2, 655, 'Enter: entrar a la habitación', style(26, ACCENT, undefined, 700))
       .setOrigin(0.5);
     footer(this, 'Enter, Espacio o clic para continuar.');
+    const here = s.level.nodes.find((n) => n.id === s.state.nodeId)?.name ?? '';
+    announce(
+      speak(
+        s.level.owaspCategory,
+        heading,
+        intro,
+        `${here}: Estás aquí.`,
+        'Enter: entrar a la habitación.',
+      ),
+    );
 
     let leaving = false;
     const go = () => {

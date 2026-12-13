@@ -12,6 +12,31 @@ body {
   width: 100vw;
   height: 100vh;
 }
+/* Aviso solo en pantallas estrechas en vertical: el lienzo se ve pequeño. No tapa el juego. */
+.rotate-hint {
+  display: none;
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .rotate-hint {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    margin: 0;
+    padding: 10px 14px;
+    background: #ffd166;
+    color: #141b34;
+    font:
+      700 1.15rem/1.3 'Atkinson Hyperlegible Next Variable',
+      system-ui,
+      'Segoe UI',
+      Arial,
+      sans-serif;
+    text-align: center;
+  }
+}
 /* Encabezado para lectores de pantalla: el lienzo no tiene texto accesible por sí solo. */
 .sr-only {
   position: absolute;

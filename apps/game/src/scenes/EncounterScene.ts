@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { choose, currentScore, getSession } from '../session.js';
 import { ACCENT, BAD, GOOD, SIZE_BODY, style, setupCamera, TEXT, W } from '../theme.js';
+import { announce, speak } from '../announce.js';
 import { apiEnabled, ask } from '../api.js';
 import { audioUrlFor } from '../audio.js';
 import { feedback } from '../feedback.js';
@@ -82,6 +83,7 @@ export class EncounterScene extends Phaser.Scene {
         feedback(this, 'small', W / 2, 600);
         const prefix = enc ? 'Pista' : 'Ese arreglo no la detiene';
         narration.setColor(BAD).setText(`${prefix}: ${out.text}`);
+        announce(speak(`${prefix}: ${out.text}`, this.list?.describeFocus() ?? ''));
         stage.perform(motion ?? 'slip');
         return;
       }
@@ -91,6 +93,7 @@ export class EncounterScene extends Phaser.Scene {
         .setFontSize(28)
         .setColor(enc ? ACCENT : GOOD)
         .setText(enc ? (enc.cards.find((c) => c.id === id)?.label ?? '') : out.text);
+      announce(narration.text);
       const skip = () => stage.finish();
       // Se registra un instante después para que la tecla que eligió no salte su propia animación.
       this.time.delayedCall(80, () => {
@@ -106,6 +109,9 @@ export class EncounterScene extends Phaser.Scene {
         this.resolve(enc, fix, id, out.text);
       });
     });
+    announce(
+      speak(node?.name ?? '', `Defensa: ${room.defenseName}.`, question, this.list.describeFocus()),
+    );
   }
 
   private resolve(
