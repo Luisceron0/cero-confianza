@@ -266,7 +266,8 @@
             "kind": "bounce",
             "hint": "Apagarlo detiene el build contigo dentro. Tu camino es usar lo que el build tiene a mano."
           },
-          "motion": "shrink"
+          "motion": "shrink",
+          "spots": ["interruptor"]
         }
       ],
       "stage": "llave"

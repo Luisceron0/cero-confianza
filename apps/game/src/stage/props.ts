@@ -109,6 +109,10 @@ const DRAW: Record<StageId, Draw> = {
       line(b, STEEL, 4, -68, -122 + d, -14, -114 + d);
       line(b, STEEL, 4, 14, -114 + d, 68, -122 + d);
     });
+    // Sobre del formulario, ya revisado: el cuerpo de la petición no es donde se cuela el dato.
+    box(b, WHITE, -190, -44, 76, 44, 3);
+    line(b, STEEL, 4, -190, -44, -152, -18);
+    line(b, STEEL, 4, -114, -44, -152, -18);
     return {};
   },
   // La consulta como una frase de bloques con un hueco: quien entra en el hueco pasa a ser frase.
@@ -141,6 +145,10 @@ const DRAW: Record<StageId, Draw> = {
     b.lineStyle(4, FOCUS);
     for (let x = -48; x < 46; x += 20)
       b.lineBetween(x, -126, x + 10, -126).lineBetween(x, -82, x + 10, -82);
+    // Ventanilla de al lado: pide permiso a la interfaz, que el servidor no comprueba.
+    box(b, INK, 126, -150, 84, 72, 8);
+    box(b, WHITE, 138, -138, 60, 36, 4);
+    line(b, STEEL, 4, 146, -88, 190, -88);
     // La cortina es la parte móvil: al destaparla se enrolla y deja ver el botón.
     for (let i = 0; i < 6; i++) box(g, i % 2 ? 0x2f9a95 : TEAL, -92 + i * 31, 2, 31, 150, 8);
     g.setPosition(0, -184);
@@ -251,6 +259,10 @@ const DRAW: Record<StageId, Draw> = {
     line(g, FOCUS, 7, 0, -104, 14, -104);
     line(g, FOCUS, 7, 0, -117, 11, -117);
     box(b, INK, -8, -80, 16, 80, 0);
+    // Interruptor general del CI: apagarlo no entrega el token.
+    box(b, INK, 104, -150, 60, 70, 6);
+    box(b, STEEL, 126, -138, 16, 46, 4);
+    disc(b, FOCUS, 134, -100, 5);
     return {};
   },
 };

@@ -18,6 +18,7 @@ export const SPOT_RECTS: {
   },
   cortina: {
     cortina: { x: -96, y: -190, w: 192, h: 160 },
+    ventanilla: { x: 126, y: -150, w: 84, h: 72 },
   },
   casilleros: {
     'casillero-101': { x: -118, y: -150, w: 76, h: 150 },
@@ -33,8 +34,14 @@ export const SPOT_RECTS: {
     formulario: { x: -82, y: -164, w: 164, h: 150 },
     puerta: { x: 490, y: -152, w: 92, h: 152 },
   },
-  registro: { libro: { x: -90, y: -145, w: 180, h: 80 } },
-  consulta: { hueco: { x: 10, y: -166, w: 110, h: 54 } },
+  registro: {
+    libro: { x: -90, y: -145, w: 180, h: 80 },
+    sobre: { x: -190, y: -44, w: 76, h: 44 },
+  },
+  consulta: {
+    hueco: { x: 10, y: -166, w: 110, h: 54 },
+    bloques: { x: -118, y: -162, w: 114, h: 46 },
+  },
   estante: {
     'caja-legitima': { x: -32, y: -96, w: 68, h: 68 },
     'caja-parecida': { x: 36, y: -96, w: 68, h: 68 },
@@ -51,7 +58,10 @@ export const SPOT_RECTS: {
     tolva: { x: -80, y: -200, w: 100, h: 60 },
     botones: { x: 32, y: -136, w: 64, h: 44 },
   },
-  llave: { llave: { x: -34, y: -170, w: 68, h: 76 } },
+  llave: {
+    llave: { x: -34, y: -170, w: 68, h: 76 },
+    interruptor: { x: 104, y: -150, w: 60, h: 70 },
+  },
 };
 
 export const spotRect = (stage: string, spot: string): Rect | undefined =>

@@ -213,7 +213,8 @@
             "kind": "bounce",
             "hint": "Esa parte ya pasó por las revisiones anteriores. Busca un camino que nadie vigile."
           },
-          "motion": "front"
+          "motion": "front",
+          "spots": ["sobre"]
         },
         {
           "id": "evitar-registro",
@@ -263,7 +264,8 @@
             "kind": "bounce",
             "hint": "Aquí la consulta se arma uniendo texto. No hay parámetros que te traten como un simple dato."
           },
-          "motion": "front"
+          "motion": "front",
+          "spots": ["bloques"]
         },
         {
           "id": "repetir",

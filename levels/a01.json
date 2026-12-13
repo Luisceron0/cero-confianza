@@ -139,7 +139,8 @@
             "kind": "bounce",
             "hint": "La interfaz no concede permisos, solo los muestra. Quien decide es el servidor."
           },
-          "motion": "front"
+          "motion": "front",
+          "spots": ["ventanilla"]
         },
         {
           "id": "esperar-boton",
