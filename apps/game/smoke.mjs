@@ -1,7 +1,7 @@
 // Smoke test de la rebanada vertical: juega un nivel completo (4º argumento: 1, 2 o 3) solo con el teclado (sin tocar el estado
 // interno) y falla ante cualquier error de consola. Uso: node smoke.mjs <url> [rutaChromium] [carpetaCapturas]
 import { chromium } from 'playwright-core';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 
 const [url, exe, outDir = 'smoke-out', levelKey = '1'] = process.argv.slice(2);
 if (!url) throw new Error('uso: node smoke.mjs <url> [rutaChromium] [carpetaCapturas]');
@@ -21,6 +21,32 @@ const scene = () =>
 const settle = () => page.waitForTimeout(350);
 const seen = [];
 const checks = {};
+// Con la alarma de fallos ya no se puede probar todas las opciones: se elige la correcta leyendo el
+// nivel, con un único fallo deliberado al principio para comprobar que la tarjeta queda descartada.
+const levelId = { 1: 'a05', 2: 'a01', 3: 'a03' }[levelKey];
+const level = JSON.parse(
+  readFileSync(new URL(`../../levels/${levelId}.json`, import.meta.url), 'utf8'),
+);
+const right = new Set([
+  ...level.encounters.flatMap((e) =>
+    e.cards.filter((c) => c.effect.kind === 'breach').map((c) => c.label),
+  ),
+  ...level.fixes.flatMap((f) => f.options.filter((o) => o.correct).map((o) => o.label)),
+]);
+const wrong = new Set([
+  ...level.encounters.flatMap((e) =>
+    e.cards.filter((c) => c.effect.kind !== 'breach').map((c) => c.label),
+  ),
+  ...level.fixes.flatMap((f) => f.options.filter((o) => !o.correct).map((o) => o.label)),
+]);
+let mistakeMade = false;
+const optionTexts = () =>
+  page.evaluate(() =>
+    window.game.scene
+      .getScenes(true)[0]
+      .children.list.filter((o) => o.type === 'Text')
+      .map((o) => o.text),
+  );
 
 await page.goto(url);
 await page.waitForFunction(() => window.game?.isRunning, null, { timeout: 15000 });
@@ -34,12 +60,18 @@ while (current !== 'result' && steps++ < 80) {
     await page.screenshot({ path: `${outDir}/${seen.length}-${current}.png` });
   }
   if (current === 'encounter') {
-    // Probar opciones en orden: las incorrectas quedan descartadas, la correcta resuelve.
-    for (const key of ['1', '2', '3', '4']) {
-      await page.keyboard.press(key);
+    const opts = (await optionTexts())
+      .map((t) => t.replace(/^Descartada: /, ''))
+      .filter((t) => right.has(t) || wrong.has(t));
+    if (!mistakeMade) {
+      mistakeMade = true;
+      const bad = opts.findIndex((t) => wrong.has(t));
+      await page.keyboard.press(String(bad + 1));
       await settle();
-      if ((await page.evaluate(() => window.game.scene.isActive('encounter'))) === false) break;
+      checks.discarded = (await optionTexts()).some((t) => t.startsWith('Descartada: '));
     }
+    await page.keyboard.press(String(opts.findIndex((t) => right.has(t)) + 1));
+    await settle();
     // Panel modal: comprobaciones de accesibilidad (una vez, en el primer panel).
     if (!checks.dialog) {
       await page.waitForSelector('[role=dialog]', { timeout: 5000 });
@@ -101,7 +133,7 @@ const afterRestart = await page.evaluate(() => ({
 }));
 const restarted =
   afterRestart.scene === 'map' &&
-  afterRestart.texts.some((t) => t.startsWith('Puntaje: 0   Errores: 0'));
+  afterRestart.texts.some((t) => /^Alarma: 0 de 3 {3}Puntaje: 0 {3}Errores: 0/.test(t));
 await browser.close();
 
 const d = checks.dialog;
@@ -116,10 +148,24 @@ const dialogOk =
   (d.linkRel?.includes('noopener') ?? false) &&
   /owasp\.org$/.test(d.linkHost ?? '');
 const ok =
-  current === 'result' && timeScale === 1 && restarted && errors.length === 0 && Boolean(dialogOk);
+  current === 'result' &&
+  timeScale === 1 &&
+  restarted &&
+  checks.discarded === true &&
+  errors.length === 0 &&
+  Boolean(dialogOk);
 console.log(
   JSON.stringify(
-    { finalScene: current, restarted, scenesSeen: seen, steps, errors, dialog: checks.dialog, ok },
+    {
+      finalScene: current,
+      restarted,
+      discarded: checks.discarded,
+      scenesSeen: seen,
+      steps,
+      errors,
+      dialog: checks.dialog,
+      ok,
+    },
     null,
     2,
   ),

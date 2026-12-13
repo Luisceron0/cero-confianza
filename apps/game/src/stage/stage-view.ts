@@ -6,6 +6,7 @@ import {
   CORAL,
   FLOOR,
   FLOOR_FIXED,
+  FOCUS,
   INK,
   INK_TEXT,
   SIZE_BODY,
@@ -27,6 +28,7 @@ import {
 } from './choreography.js';
 import { Hero } from './hero.js';
 import { drawLock, makeProp, type Prop } from './props.js';
+import { spotRect } from './spots.js';
 
 export const ROOM = { x: 40, y: 62, w: 1200, h: 322 };
 export const FLOOR_Y = ROOM.y + ROOM.h - 44;
@@ -47,6 +49,7 @@ export class StageView {
   private readonly door: Phaser.GameObjects.Graphics;
   private readonly trail: Phaser.GameObjects.Graphics;
   private readonly shield: Phaser.GameObjects.Graphics;
+  private readonly glow: Phaser.GameObjects.Graphics;
   private lastDot = { x: HOME_X, y: 0 };
   private run: { steps: Step[]; act: Act; done: () => void } | null = null;
 
@@ -79,8 +82,26 @@ export class StageView {
       .fillRoundedRect(-142, -208, 284, 208, 18)
       .lineStyle(7, TEAL)
       .strokeRoundedRect(-142, -208, 284, 208, 18);
+    this.glow = scene.add.graphics();
     this.hero = new Hero(scene, HOME_X, FLOOR_Y, opts.avatar);
     if (!motionReduced()) this.hero.breathe();
+  }
+
+  /** Rectángulo absoluto de una zona clicable del escenario. */
+  spotBounds(spot: string): { x: number; y: number; w: number; h: number } | undefined {
+    const r = spotRect(this.opts.stage, spot);
+    return r && { x: PROP_X + r.x, y: FLOOR_Y + r.y, w: r.w, h: r.h };
+  }
+
+  /** Resalta las zonas de la carta con el foco (marco más etiqueta de forma, no solo color). */
+  highlight(spots: readonly string[]): void {
+    this.glow.clear();
+    for (const id of spots) {
+      const b = this.spotBounds(id);
+      if (!b) continue;
+      this.glow.fillStyle(FOCUS, 0.16).fillRoundedRect(b.x, b.y, b.w, b.h, 10);
+      this.glow.lineStyle(5, FOCUS).strokeRoundedRect(b.x, b.y, b.w, b.h, 10);
+    }
   }
 
   get busy(): boolean {
@@ -133,8 +154,8 @@ export class StageView {
     this.lastDot = { x: HOME_X, y: 0 };
   }
 
-  private setGate(p: { x: number; y: number; angle: number }) {
-    this.prop.gate.setPosition(p.x, p.y).setAngle(p.angle);
+  private setGate(p: { x: number; y: number; angle: number; scaleY: number }) {
+    this.prop.gate.setPosition(p.x, p.y).setAngle(p.angle).setScale(1, p.scaleY);
   }
 
   private next(run: NonNullable<StageView['run']>, i: number): void {

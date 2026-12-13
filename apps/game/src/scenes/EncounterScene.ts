@@ -70,15 +70,38 @@ export class EncounterScene extends Phaser.Scene {
     }
     const narration = this.add.text(40, 404, question, style(SIZE_BODY, TEXT, W - 80));
     this.narration = narration;
-    footer(this, 'Flechas o números para elegir. Enter para confirmar o saltar la animación.');
+    // Objetos clicables del escenario: elegir con un clic es elegir la carta (solo ataque).
+    const spotsOf = (i: number): readonly string[] =>
+      enc?.cards.find((c) => c.id === p.order[i])?.spots ?? [];
+    const hasSpots = items.some((_, i) => spotsOf(i).length > 0);
+    footer(
+      this,
+      hasSpots
+        ? 'Flechas o números para elegir, o haz clic en los objetos del escenario. Enter confirma o salta la animación.'
+        : 'Flechas o números para elegir. Enter para confirmar o saltar la animación.',
+    );
 
-    const area = { x: 40, y: 480, width: W - 80, cols: items.length === 3 ? 3 : 2 };
+    const zones: Phaser.GameObjects.Zone[][] = items.map(() => []);
+    const dropZones = (i: number) => {
+      zones[i]?.forEach((z) => z.destroy());
+      if (zones[i]) zones[i] = [];
+    };
+    const area = {
+      x: 40,
+      y: 480,
+      width: W - 80,
+      cols: items.length === 3 ? 3 : 2,
+      onFocus: (i: number) => stage.highlight(spotsOf(i)),
+    };
     this.list = createChoiceList(this, items, area, (i) => {
       const id = p.order[i];
       if (id === undefined) return;
       const out = choose({ kind: p.kind, id });
       const motion = enc?.cards.find((c) => c.id === id)?.motion;
       refreshHeader();
+      stage.highlight([]);
+      if (out.correct) zones.forEach((_, k) => dropZones(k));
+      else dropZones(i);
       if (!out.correct) {
         const lost = getSession().state.phase === 'lost';
         if (lost) {
@@ -121,6 +144,18 @@ export class EncounterScene extends Phaser.Scene {
         this.resolve(enc, fix, id, out.text);
       });
     });
+    items.forEach((_, i) =>
+      spotsOf(i).forEach((id) => {
+        const b = stage.spotBounds(id);
+        if (!b) return;
+        const z = this.add
+          .zone(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h)
+          .setInteractive({ useHandCursor: true });
+        z.on('pointerover', () => this.list?.focusItem(i));
+        z.on('pointerdown', () => this.list?.pick(i));
+        zones[i]?.push(z);
+      }),
+    );
     announce(
       speak(node?.name ?? '', `Defensa: ${room.defenseName}.`, question, this.list.describeFocus()),
     );
@@ -159,7 +194,13 @@ export class EncounterScene extends Phaser.Scene {
               { label: 'Por qué falló', text: enc.whyFailed },
               { label: 'Cómo debe funcionar', text: enc.howItWorks },
             ]
-          : [{ text: explanation }],
+          : fix?.detail
+            ? [
+                { label: 'Qué hace', text: fix.detail.what },
+                { label: 'Por qué funciona', text: fix.detail.why },
+                { label: 'Cuándo aplica y sus límites', text: fix.detail.when },
+              ]
+            : [{ text: explanation }],
         onClose: next,
         // Abajo y a lo ancho: la escena resuelta queda a la vista mientras se lee.
         docked: true,

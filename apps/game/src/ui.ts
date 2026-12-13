@@ -36,6 +36,10 @@ export interface ChoiceList {
   enabledCount(): number;
   /** Texto de la opción enfocada, para anunciarlo junto al resto de la pantalla. */
   describeFocus(): string;
+  /** Elige la opción como si se hubiera pulsado su tarjeta (clic en un objeto del escenario). */
+  pick(index: number): void;
+  /** Mueve el foco a una opción disponible. */
+  focusItem(index: number): void;
   destroy(): void;
   /** Centro de la zona de ilustración de cada tarjeta. */
   art: readonly { x: number; y: number }[];
@@ -180,6 +184,8 @@ export function createChoiceList(
       setFocus(disabled.has(focus) ? firstEnabled(focus, 1) : focus, false);
     },
     describeFocus: () => describe(focus),
+    pick: (i) => choose(i),
+    focusItem: (i) => !disabled.has(i) && setFocus(i),
     art,
     enabledCount: () => items.length - disabled.size,
     destroy() {

@@ -9,6 +9,8 @@ export interface Opening {
   x?: number;
   y?: number;
   angle?: number;
+  /** Se enrolla hacia arriba: la parte móvil se encoge desde su borde superior. */
+  scaleY?: number;
 }
 interface Drawing {
   open?: Opening;
@@ -133,14 +135,16 @@ const DRAW: Record<StageId, Draw> = {
     return { open: { angle: 84 } };
   },
   // Una cortina tapa el botón, pero la ventanilla de al lado sigue ahí.
-  cortina(b) {
+  cortina(b, g) {
     line(b, INK, 8, -104, -186, 104, -186);
     box(b, WHITE, -50, -120, 100, 40, 20);
-    for (let i = 0; i < 6; i++) box(b, i % 2 ? 0x2f9a95 : TEAL, -92 + i * 31, -184, 31, 150, 8);
     b.lineStyle(4, FOCUS);
     for (let x = -48; x < 46; x += 20)
       b.lineBetween(x, -126, x + 10, -126).lineBetween(x, -82, x + 10, -82);
-    return {};
+    // La cortina es la parte móvil: al destaparla se enrolla y deja ver el botón.
+    for (let i = 0; i < 6; i++) box(g, i % 2 ? 0x2f9a95 : TEAL, -92 + i * 31, 2, 31, 150, 8);
+    g.setPosition(0, -184);
+    return { open: { scaleY: 0.14 } };
   },
   casilleros(b, g) {
     [-118, -38, 42].forEach((x, i) => {
@@ -255,8 +259,8 @@ export interface Prop {
   root: Phaser.GameObjects.Container;
   gate: Phaser.GameObjects.Graphics;
   /** Posición final de la parte móvil (absoluta dentro del contenedor). */
-  open: { x: number; y: number; angle: number };
-  closed: { x: number; y: number; angle: number };
+  open: { x: number; y: number; angle: number; scaleY: number };
+  closed: { x: number; y: number; angle: number; scaleY: number };
 }
 
 export function makeProp(scene: Phaser.Scene, id: StageId, x: number, y: number): Prop {
@@ -271,7 +275,7 @@ export function makeProp(scene: Phaser.Scene, id: StageId, x: number, y: number)
         .setOrigin(0.5),
     );
   }
-  const closed = { x: gate.x, y: gate.y, angle: 0 };
+  const closed = { x: gate.x, y: gate.y, angle: 0, scaleY: 1 };
   return {
     root,
     gate,
@@ -280,6 +284,7 @@ export function makeProp(scene: Phaser.Scene, id: StageId, x: number, y: number)
       x: gate.x + (d.open?.x ?? 0),
       y: gate.y + (d.open?.y ?? 0),
       angle: d.open?.angle ?? 0,
+      scaleY: d.open?.scaleY ?? 1,
     },
   };
 }

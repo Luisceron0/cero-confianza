@@ -1,7 +1,7 @@
 // e2e con el API local (apps/api: npm run dev) y el juego en dev con VITE_API_URL.
 // Uso: node e2e-online.mjs <urlJuego> [rutaChromium] [carpetaCapturas]
 import { chromium } from 'playwright-core';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 
 const [url, exe, outDir = 'e2e-out'] = process.argv.slice(2);
 if (!url) throw new Error('uso: node e2e-online.mjs <urlJuego> [rutaChromium] [carpetaCapturas]');
@@ -26,16 +26,39 @@ await page.keyboard.press(LEVEL);
 await page.waitForFunction(() => window.game.scene.isActive('map'), null, { timeout: 8000 });
 await settle();
 
+// Con la alarma de fallos se elige la correcta leyendo el nivel (probar todas haría perder).
+const level = JSON.parse(
+  readFileSync(new URL(`../../levels/${LEVEL_ID}.json`, import.meta.url), 'utf8'),
+);
+const right = new Set([
+  ...level.encounters.flatMap((e) =>
+    e.cards.filter((c) => c.effect.kind === 'breach').map((c) => c.label),
+  ),
+  ...level.fixes.flatMap((f) => f.options.filter((o) => o.correct).map((o) => o.label)),
+]);
+const wrong = new Set([
+  ...level.encounters.flatMap((e) =>
+    e.cards.filter((c) => c.effect.kind !== 'breach').map((c) => c.label),
+  ),
+  ...level.fixes.flatMap((f) => f.options.filter((o) => !o.correct).map((o) => o.label)),
+]);
+const optionLabels = () =>
+  page.evaluate(() =>
+    window.game.scene
+      .getScenes(true)[0]
+      .children.list.filter((o) => o.type === 'Text')
+      .map((o) => o.text),
+  );
+
 let tutorDone = false;
 let steps = 0;
 let current = await scene();
 while (current !== 'result' && steps++ < 60) {
   if (current === 'encounter') {
-    for (const key of ['1', '2', '3', '4']) {
-      await page.keyboard.press(key);
-      await settle();
-      if (await page.locator('[role=dialog]').count()) break;
-    }
+    const labels = (await optionLabels()).filter((t) => right.has(t) || wrong.has(t));
+    const idx = labels.findIndex((t) => right.has(t));
+    await page.keyboard.press(String(idx + 1));
+    await settle();
     await page.waitForSelector('[role=dialog]', { timeout: 5000 });
     if (!tutorDone) {
       tutorDone = true;
