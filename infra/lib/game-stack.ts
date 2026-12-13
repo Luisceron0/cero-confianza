@@ -86,6 +86,19 @@ export class GameStack extends Stack {
           override: true,
         },
       },
+      customHeadersBehavior: {
+        customHeaders: [
+          {
+            // El juego no usa ninguna de estas capacidades: si una dependencia lo intentara, el navegador lo niega.
+            header: 'Permissions-Policy',
+            value:
+              'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()',
+            override: true,
+          },
+          // Aísla la página de ventanas abiertas desde otros orígenes (los enlaces a OWASP usan noopener).
+          { header: 'Cross-Origin-Opener-Policy', value: 'same-origin', override: true },
+        ],
+      },
     });
 
     const distribution = new cloudfront.Distribution(this, 'Cdn', {
@@ -97,6 +110,13 @@ export class GameStack extends Stack {
         responseHeadersPolicy: headers,
         compress: true,
       },
+      // Una ruta inexistente daba un 403 con XML de S3: ahora un 404 con el propio sitio.
+      errorResponses: [403, 404].map((httpStatus) => ({
+        httpStatus,
+        responseHttpStatus: 404,
+        responsePagePath: '/index.html',
+        ttl: Duration.seconds(10),
+      })),
     });
 
     new s3deploy.BucketDeployment(this, 'DeploySite', {

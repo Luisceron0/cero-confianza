@@ -192,6 +192,40 @@ describe('GameStack', () => {
     });
   });
 
+  it('Permissions-Policy y COOP en la política de cabeceras', () => {
+    t.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
+      ResponseHeadersPolicyConfig: Match.objectLike({
+        CustomHeadersConfig: {
+          Items: Match.arrayWith([
+            Match.objectLike({
+              Header: 'Permissions-Policy',
+              Value: Match.stringLikeRegexp(
+                '^(?=.*camera=\\(\\))(?=.*microphone=\\(\\))(?=.*geolocation=\\(\\))',
+              ),
+              Override: true,
+            }),
+            Match.objectLike({
+              Header: 'Cross-Origin-Opener-Policy',
+              Value: 'same-origin',
+              Override: true,
+            }),
+          ]),
+        },
+      }),
+    });
+  });
+
+  it('rutas inexistentes: 404 con el sitio en lugar de un XML de S3 con 403', () => {
+    t.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        CustomErrorResponses: Match.arrayWith([
+          Match.objectLike({ ErrorCode: 403, ResponseCode: 404, ResponsePagePath: '/index.html' }),
+          Match.objectLike({ ErrorCode: 404, ResponseCode: 404, ResponsePagePath: '/index.html' }),
+        ]),
+      }),
+    });
+  });
+
   it('el sitio se publica con Cache-Control: no-cache (evita un index.html viejo tras un redeploy)', () => {
     t.hasResourceProperties('Custom::CDKBucketDeployment', {
       SystemMetadata: Match.objectLike({ 'cache-control': 'no-cache' }),
