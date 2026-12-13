@@ -82,7 +82,8 @@
             "kind": "breach"
           },
           "motion": "around",
-          "spots": ["puerta"]
+          "spots": ["puerta"],
+          "inspect": "Una salida directa al servidor, sin pasar por la ventana del navegador."
         },
         {
           "id": "rellenar-bien",
@@ -92,7 +93,8 @@
             "hint": "Con datos normales no cambias nada. Tu ventaja está justo en lo que la validación del navegador no llega a ver."
           },
           "motion": "front",
-          "spots": ["formulario"]
+          "spots": ["formulario"],
+          "inspect": "El formulario del navegador: solo revisa lo que ve quien escribe en él."
         },
         {
           "id": "pedir-clave",
@@ -101,7 +103,9 @@
             "kind": "bounce",
             "hint": "Tú eres un dato, no una persona. No puedes convencer a nadie: solo puedes viajar por el sistema."
           },
-          "motion": "wait"
+          "motion": "wait",
+          "spots": ["administrador"],
+          "inspect": "Un administrador con llaves. Tú solo eres un dato que viaja."
         }
       ],
       "stage": "formulario"
@@ -123,7 +127,9 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "disguise"
+          "motion": "disguise",
+          "spots": ["disfraz"],
+          "inspect": "Un perchero de disfraces: cambian cómo se ve algo, no lo que es."
         },
         {
           "id": "mismo-patron",
@@ -132,7 +138,9 @@
             "kind": "bounce",
             "hint": "La lista negra reconoce ese patrón tal cual y lo detiene. Busca algo que no tenga contemplado."
           },
-          "motion": "front"
+          "motion": "front",
+          "spots": ["cartel"],
+          "inspect": "Una lista de patrones prohibidos que el sistema ya conoce."
         },
         {
           "id": "esperar-waf",
@@ -141,7 +149,9 @@
             "kind": "bounce",
             "hint": "Las defensas no se apagan solas. Tienes que encontrar lo que no tienen en cuenta."
           },
-          "motion": "wait"
+          "motion": "wait",
+          "spots": ["waf"],
+          "inspect": "El interruptor del WAF. Una persona lo enciende y lo apaga."
         }
       ],
       "stage": "lista"
@@ -163,7 +173,9 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "through"
+          "motion": "through",
+          "spots": ["rendija"],
+          "inspect": "Un hueco lateral. Los cepillos solo limpian lo que pasa por el medio."
         },
         {
           "id": "caracter-limpiado",
@@ -172,7 +184,9 @@
             "kind": "bounce",
             "hint": "La limpieza quita esos caracteres antes de que lleguen más lejos."
           },
-          "motion": "front"
+          "motion": "front",
+          "spots": ["cepillos"],
+          "inspect": "Cepillos que quitan ciertos caracteres antes de dejar pasar el dato."
         },
         {
           "id": "dato-vacio",
@@ -181,7 +195,9 @@
             "kind": "bounce",
             "hint": "Un dato vacío no cambia la estructura de nada, así que no abre ningún camino."
           },
-          "motion": "shrink"
+          "motion": "shrink",
+          "spots": ["bandeja"],
+          "inspect": "Una bandeja vacía: un dato sin contenido."
         }
       ],
       "stage": "limpieza"
@@ -204,7 +220,8 @@
             "kind": "breach"
           },
           "motion": "ride",
-          "spots": ["libro"]
+          "spots": ["libro"],
+          "inspect": "El libro donde se anotan las cabeceras de cada petición."
         },
         {
           "id": "viajar-en-cuerpo",
@@ -214,7 +231,8 @@
             "hint": "Esa parte ya pasó por las revisiones anteriores. Busca un camino que nadie vigile."
           },
           "motion": "front",
-          "spots": ["sobre"]
+          "spots": ["sobre"],
+          "inspect": "El cuerpo del formulario, ya revisado en las defensas anteriores."
         },
         {
           "id": "evitar-registro",
@@ -223,7 +241,9 @@
             "kind": "bounce",
             "hint": "Un log que arma su consulta con texto sí ejecuta: es otra consulta a la base de datos."
           },
-          "motion": "home"
+          "motion": "home",
+          "spots": ["archivador"],
+          "inspect": "El archivador de logs. Parece solo papel guardado."
         },
         {
           "id": "borrar-cabeceras",
@@ -232,7 +252,9 @@
             "kind": "bounce",
             "hint": "Sin cabeceras no llevas nada que el registro pueda guardar."
           },
-          "motion": "shrink"
+          "motion": "shrink",
+          "spots": ["tijeras"],
+          "inspect": "Unas tijeras: sirven para cortar las cabeceras de la petición."
         }
       ],
       "stage": "registro"
@@ -255,7 +277,8 @@
             "kind": "breach"
           },
           "motion": "merge",
-          "spots": ["hueco"]
+          "spots": ["hueco"],
+          "inspect": "Un hueco en la frase, donde entra el texto de quien consulta."
         },
         {
           "id": "ser-parametro",
@@ -265,7 +288,8 @@
             "hint": "Aquí la consulta se arma uniendo texto. No hay parámetros que te traten como un simple dato."
           },
           "motion": "front",
-          "spots": ["bloques"]
+          "spots": ["bloques"],
+          "inspect": "La estructura fija de la frase: la escribió el programador."
         },
         {
           "id": "repetir",
@@ -274,7 +298,9 @@
             "kind": "bounce",
             "hint": "Repetir no cambia la estructura de la consulta, así que no consigues nada nuevo."
           },
-          "motion": "repeat"
+          "motion": "repeat",
+          "spots": ["repetir"],
+          "inspect": "Un botón de enviar. Pulsarlo otra vez manda la misma frase."
         }
       ],
       "stage": "consulta"

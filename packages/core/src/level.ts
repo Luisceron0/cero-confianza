@@ -56,14 +56,16 @@ export const STAGE_SPOTS = {
   cortina: ['cortina', 'ventanilla'],
   casilleros: ['casillero-101', 'casillero-102', 'casillero-103'],
   torniquete: ['barrera', 'pantalla'],
-  formulario: ['formulario', 'puerta'],
-  registro: ['libro', 'sobre'],
-  consulta: ['hueco', 'bloques'],
+  formulario: ['formulario', 'puerta', 'administrador'],
+  registro: ['libro', 'sobre', 'archivador', 'tijeras'],
+  consulta: ['hueco', 'bloques', 'repetir'],
   estante: ['caja-legitima', 'caja-parecida'],
   cinta: ['entrada', 'cinta'],
   revision: ['silla', 'mesa'],
   maquina: ['tolva', 'botones'],
   llave: ['llave', 'interruptor'],
+  lista: ['cartel', 'disfraz', 'waf'],
+  limpieza: ['cepillos', 'rendija', 'bandeja'],
 } as const satisfies Partial<Record<(typeof STAGE_IDS)[number], readonly string[]>>;
 export const AVATARS = ['dato', 'peticion', 'paquete'] as const;
 export type Motion = (typeof BREACH_MOTIONS)[number] | (typeof BOUNCE_MOTIONS)[number];
@@ -78,6 +80,8 @@ const Card = z
     motion: z.enum([...BREACH_MOTIONS, ...BOUNCE_MOTIONS]),
     /** Objetos del escenario que, al pulsarlos, eligen esta carta. */
     spots: z.array(ID).max(3).optional(),
+    /** Pista al examinar el objeto (clic): describe, no revela la respuesta. Sin ella, el clic elige directo. */
+    inspect: z.string().min(1).max(140).optional(),
   })
   .refine(
     (c) =>

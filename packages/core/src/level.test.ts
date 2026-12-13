@@ -139,6 +139,13 @@ describe('zonas clicables y explicación del arreglo', () => {
         expect(bad.length, `${lvl.id}/${e.id}`).toBeGreaterThan(0);
       }
   });
+  it('A05: cada carta tiene su objeto en el escenario y una pista al examinarlo', () => {
+    for (const e of LEVELS['a05']!.encounters)
+      for (const c of e.cards) {
+        expect(c.spots?.length, `${e.id}/${c.id} sin objeto`).toBeGreaterThan(0);
+        expect(c.inspect, `${e.id}/${c.id} sin pista`).toBeTruthy();
+      }
+  });
   it('elegir con un clic es elegir la carta: la zona solo apunta a cartas existentes', () => {
     for (const lvl of Object.values(LEVELS))
       for (const e of lvl.encounters)

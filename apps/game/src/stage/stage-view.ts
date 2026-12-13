@@ -104,6 +104,23 @@ export class StageView {
     }
   }
 
+  /** Marca en coral las zonas de una jugada fallida: la defensa las detectó. Se apaga sola. */
+  mark(spots: readonly string[]): void {
+    this.glow.clear();
+    for (const id of spots) {
+      const b = this.spotBounds(id);
+      if (!b) continue;
+      this.glow.fillStyle(CORAL, 0.25).fillRoundedRect(b.x, b.y, b.w, b.h, 10);
+      this.glow.lineStyle(5, CORAL).strokeRoundedRect(b.x, b.y, b.w, b.h, 10);
+      // X además del color: no depende solo del tono.
+      this.glow
+        .lineStyle(5, CORAL)
+        .lineBetween(b.x + 10, b.y + 10, b.x + b.w - 10, b.y + b.h - 10)
+        .lineBetween(b.x + b.w - 10, b.y + 10, b.x + 10, b.y + b.h - 10);
+    }
+    this.scene.time.delayedCall(1100, () => this.glow.active && this.glow.clear());
+  }
+
   get busy(): boolean {
     return this.run !== null;
   }

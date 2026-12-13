@@ -53,6 +53,13 @@ const DRAW: Record<StageId, Draw> = {
     box(b, TEAL, -58, -58, 60, 22, 11);
     box(b, INK, -50, -14, 12, 14, 0);
     box(b, INK, 38, -14, 12, 14, 0);
+    // Administrador con las llaves: un señuelo, porque la vulnerabilidad es un dato y no convence a nadie.
+    disc(b, INK, -215, -112, 14);
+    box(b, TEAL, -236, -96, 42, 70, 12);
+    box(b, INK, -228, -26, 12, 26, 0);
+    box(b, INK, -214, -26, 12, 26, 0);
+    line(b, FOCUS, 5, -194, -70, -176, -70);
+    disc(b, FOCUS, -170, -70, 7);
     return {};
   },
   // Cartel con tres siluetas prohibidas y una barrera.
@@ -69,6 +76,18 @@ const DRAW: Record<StageId, Draw> = {
     g.lineStyle(14, FOCUS).lineBetween(0, 0, 104, 0);
     g.lineStyle(14, INK).lineBetween(26, 0, 44, 0).lineBetween(66, 0, 84, 0);
     g.setPosition(30, -72);
+    // Interruptor del WAF: lo enciende y lo apaga una persona.
+    box(b, INK, -240, -100, 70, 100, 8);
+    box(b, STEEL, -216, -84, 22, 52, 4);
+    disc(b, WHITE, -205, -72, 6);
+    line(b, STEEL, 4, -228, -20, -182, -20);
+    // Perchero de disfraces: cambiar la forma sin cambiar lo que es.
+    box(b, INK, 190, -150, 8, 150, 0);
+    line(b, INK, 6, 160, -150, 228, -150);
+    box(b, TEAL, 164, -140, 40, 20, 8);
+    disc(b, WHITE, 214, -118, 12);
+    box(b, STEEL, 206, -122, 16, 6, 2);
+    box(b, INK, 170, -10, 58, 10, 3);
     return { open: { angle: -78 } };
   },
   // Túnel de lavado con cepillos.
@@ -80,6 +99,13 @@ const DRAW: Record<StageId, Draw> = {
       box(g, TEAL, x - 13, -156, 26, 112, 13);
       for (let y = -140; y < -50; y += 18) line(g, WHITE, 4, x - 13, y, x + 13, y + 8);
     });
+    // Rendija lateral: un hueco que los cepillos no cubren.
+    box(b, STEEL, 106, -116, 68, 116, 8);
+    box(b, INK, 124, -98, 32, 98, 4);
+    // Bandeja vacía: un dato sin contenido.
+    box(b, INK, -196, -18, 96, 18, 4);
+    box(b, STEEL, -190, -24, 84, 8, 3);
+    b.lineStyle(3, INK, 0.6).strokeRoundedRect(-184, -58, 72, 34, 4);
     return { open: { y: -38 } };
   },
   // Libro de registro abierto con un buzón arriba.
@@ -111,6 +137,13 @@ const DRAW: Record<StageId, Draw> = {
     });
     // Sobre del formulario, ya revisado: el cuerpo de la petición no es donde se cuela el dato.
     box(b, WHITE, -190, -44, 76, 44, 3);
+    // Archivador de logs y unas tijeras: dos formas de no llevar nada que el registro guarde.
+    box(b, INK, 200, -110, 64, 110, 4);
+    [0, 1, 2].forEach((i) => box(b, STEEL, 208, -102 + i * 34, 48, 26, 3));
+    line(b, INK, 6, 124, -44, 168, -8);
+    line(b, INK, 6, 124, -8, 168, -44);
+    disc(b, STEEL, 124, -46, 8);
+    disc(b, STEEL, 124, -6, 8);
     line(b, STEEL, 4, -190, -44, -152, -18);
     line(b, STEEL, 4, -114, -44, -152, -18);
     return {};
@@ -125,6 +158,10 @@ const DRAW: Record<StageId, Draw> = {
     box(b, INK, 30, -102, 10, 18, 0);
     box(g, TEAL, -46, -86, 92, 86, 4);
     disc(g, FOCUS, 30, -42, 5);
+    // Botón de enviar: repetirlo manda la misma frase otra vez.
+    box(b, INK, 150, -84, 84, 52, 8);
+    box(b, TEAL, 158, -76, 68, 36, 6);
+    b.lineStyle(4, WHITE).strokeCircle(192, -58, 10);
     return { open: { x: 88 } };
   },
   // Puesto de identificación que funciona bien.

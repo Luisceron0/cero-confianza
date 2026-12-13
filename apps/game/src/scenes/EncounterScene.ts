@@ -1,6 +1,18 @@
 import Phaser from 'phaser';
 import { choose, getSession } from '../session.js';
-import { ACCENT, BAD, GOOD, SIZE_BODY, style, setupCamera, TEXT, W } from '../theme.js';
+import {
+  ACCENT,
+  BAD,
+  FOCUS,
+  GOOD,
+  INK_TEXT,
+  PANEL,
+  SIZE_BODY,
+  style,
+  setupCamera,
+  TEXT,
+  W,
+} from '../theme.js';
 import { announce, speak } from '../announce.js';
 import { apiEnabled, ask } from '../api.js';
 import { audioUrlFor } from '../audio.js';
@@ -16,6 +28,8 @@ export class EncounterScene extends Phaser.Scene {
   /** Voz del juego: pregunta, pista o resultado. */
   private narration: Phaser.GameObjects.Text | null = null;
   private stage: StageView | null = null;
+  /** Globo de pista abierto sobre un objeto del escenario (carta examinada). */
+  private bubble: { index: number; parts: Phaser.GameObjects.GameObject[] } | null = null;
 
   constructor() {
     super('encounter');
@@ -26,6 +40,7 @@ export class EncounterScene extends Phaser.Scene {
     this.list = null;
     this.narration = null;
     this.stage = null;
+    this.bubble = null;
   }
 
   create() {
@@ -74,11 +89,16 @@ export class EncounterScene extends Phaser.Scene {
     const spotsOf = (i: number): readonly string[] =>
       enc?.cards.find((c) => c.id === p.order[i])?.spots ?? [];
     const hasSpots = items.some((_, i) => spotsOf(i).length > 0);
+    const inspectOf = (i: number): string | undefined =>
+      enc?.cards.find((c) => c.id === p.order[i])?.inspect;
+    const canInspect = items.some((_, i) => inspectOf(i));
     footer(
       this,
-      hasSpots
-        ? 'Flechas o números para elegir, o haz clic en los objetos del escenario. Enter confirma o salta la animación.'
-        : 'Flechas o números para elegir. Enter para confirmar o saltar la animación.',
+      canInspect
+        ? 'Haz clic en un objeto para examinarlo (I con el teclado) y luego prueba. Flechas o números también eligen.'
+        : hasSpots
+          ? 'Flechas o números para elegir, o haz clic en los objetos del escenario. Enter confirma o salta la animación.'
+          : 'Flechas o números para elegir. Enter para confirmar o saltar la animación.',
     );
 
     const zones: Phaser.GameObjects.Zone[][] = items.map(() => []);
@@ -91,7 +111,10 @@ export class EncounterScene extends Phaser.Scene {
       y: 480,
       width: W - 80,
       cols: items.length === 3 ? 3 : 2,
-      onFocus: (i: number) => stage.highlight(spotsOf(i)),
+      onFocus: (i: number) => {
+        stage.highlight(spotsOf(i));
+        if (this.bubble && this.bubble.index !== i) this.hideBubble();
+      },
     };
     this.list = createChoiceList(this, items, area, (i) => {
       const id = p.order[i];
@@ -99,7 +122,9 @@ export class EncounterScene extends Phaser.Scene {
       const out = choose({ kind: p.kind, id });
       const motion = enc?.cards.find((c) => c.id === id)?.motion;
       refreshHeader();
+      this.hideBubble();
       stage.highlight([]);
+      if (!out.correct) stage.mark(spotsOf(i));
       if (out.correct) zones.forEach((_, k) => dropZones(k));
       else dropZones(i);
       if (!out.correct) {
@@ -144,6 +169,23 @@ export class EncounterScene extends Phaser.Scene {
         this.resolve(enc, fix, id, out.text);
       });
     });
+    // Examinar no cuesta nada: enfoca la carta, muestra la pista y ofrece probar ahí.
+    const inspect = (i: number, at: { x: number; y: number; w: number; h: number }) => {
+      const clue = inspectOf(i);
+      if (!clue || !this.list) return;
+      this.hideBubble();
+      this.list.focusItem(i);
+      this.showBubble(i, clue, at, () => this.list?.pick(i));
+      announce(speak(clue, 'Pulsa Enter o el botón Probar aquí para intentarlo.'));
+    };
+    this.input.keyboard?.on('keydown-I', (e: KeyboardEvent) => {
+      if (e.repeat || !this.list) return;
+      const i = this.list.focused();
+      const first = spotsOf(i)[0];
+      const at = first ? stage.spotBounds(first) : undefined;
+      if (at) inspect(i, at);
+    });
+    this.events.once('shutdown', () => this.input.keyboard?.off('keydown-I'));
     items.forEach((_, i) =>
       spotsOf(i).forEach((id) => {
         const b = stage.spotBounds(id);
@@ -151,14 +193,62 @@ export class EncounterScene extends Phaser.Scene {
         const z = this.add
           .zone(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h)
           .setInteractive({ useHandCursor: true });
-        z.on('pointerover', () => this.list?.focusItem(i));
-        z.on('pointerdown', () => this.list?.pick(i));
+        // Con un globo abierto, pasar el ratón por otros objetos no cambia el foco: así se llega al botón.
+        z.on('pointerover', () => !this.bubble && this.list?.focusItem(i));
+        z.on('pointerdown', () => {
+          if (inspectOf(i)) inspect(i, b);
+          else this.list?.pick(i);
+        });
         zones[i]?.push(z);
       }),
     );
     announce(
       speak(node?.name ?? '', `Defensa: ${room.defenseName}.`, question, this.list.describeFocus()),
     );
+  }
+
+  private hideBubble() {
+    this.bubble?.parts.forEach((o) => o.destroy());
+    this.bubble = null;
+  }
+
+  private showBubble(
+    index: number,
+    clue: string,
+    at: { x: number; y: number; w: number; h: number },
+    onTry: () => void,
+  ) {
+    const WRAP = 300;
+    const text = this.add
+      .text(0, 0, clue, style(20, TEXT, WRAP))
+      .setOrigin(0, 0)
+      .setDepth(60);
+    const btn = this.add
+      .text(0, 0, 'Probar aquí (Enter)', style(20, INK_TEXT, undefined, 700))
+      .setOrigin(0.5, 0)
+      .setPadding(14, 6, 14, 6)
+      .setBackgroundColor('#ffd166')
+      .setDepth(62)
+      .setInteractive({ useHandCursor: true });
+    const w = Math.max(WRAP, btn.width) + 24;
+    const h = text.height + btn.height + 36;
+    // Sobre el objeto si cabe bajo la cabecera; si no, a su derecha o a su izquierda, sin taparlo.
+    let left = Phaser.Math.Clamp(at.x + at.w / 2 - w / 2, 50, W - w - 50);
+    let top = at.y - h - 10;
+    if (top < 96) {
+      top = Phaser.Math.Clamp(at.y, 96, 384 - h);
+      left = at.x + at.w + 12 + w <= W - 50 ? at.x + at.w + 12 : Math.max(50, at.x - w - 12);
+    }
+    const cx = left + w / 2;
+    const box = this.add
+      .rectangle(left, top, w, h, PANEL)
+      .setOrigin(0, 0)
+      .setStrokeStyle(3, FOCUS)
+      .setDepth(59);
+    text.setPosition(left + 12, top + 12);
+    btn.setPosition(cx, top + 24 + text.height);
+    btn.on('pointerdown', onTry);
+    this.bubble = { index, parts: [box, text, btn] };
   }
 
   private resolve(

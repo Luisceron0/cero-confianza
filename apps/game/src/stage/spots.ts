@@ -33,14 +33,18 @@ export const SPOT_RECTS: {
   formulario: {
     formulario: { x: -82, y: -164, w: 164, h: 150 },
     puerta: { x: 490, y: -152, w: 92, h: 152 },
+    administrador: { x: -250, y: -130, w: 70, h: 130 },
   },
   registro: {
     libro: { x: -90, y: -145, w: 180, h: 80 },
     sobre: { x: -190, y: -44, w: 76, h: 44 },
+    archivador: { x: 200, y: -110, w: 64, h: 110 },
+    tijeras: { x: 114, y: -52, w: 64, h: 52 },
   },
   consulta: {
     hueco: { x: 10, y: -166, w: 110, h: 54 },
     bloques: { x: -118, y: -162, w: 114, h: 46 },
+    repetir: { x: 150, y: -84, w: 84, h: 52 },
   },
   estante: {
     'caja-legitima': { x: -32, y: -96, w: 68, h: 68 },
@@ -57,6 +61,16 @@ export const SPOT_RECTS: {
   maquina: {
     tolva: { x: -80, y: -200, w: 100, h: 60 },
     botones: { x: 32, y: -136, w: 64, h: 44 },
+  },
+  lista: {
+    cartel: { x: -112, y: -196, w: 108, h: 136 },
+    disfraz: { x: 150, y: -160, w: 90, h: 160 },
+    waf: { x: -240, y: -100, w: 70, h: 100 },
+  },
+  limpieza: {
+    cepillos: { x: -60, y: -156, w: 120, h: 112 },
+    rendija: { x: 106, y: -116, w: 68, h: 116 },
+    bandeja: { x: -196, y: -60, w: 96, h: 60 },
   },
   llave: {
     llave: { x: -34, y: -170, w: 68, h: 76 },

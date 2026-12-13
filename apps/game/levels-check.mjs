@@ -91,6 +91,39 @@ async function clickSpot(p, spot) {
   return lit;
 }
 
+let tries = 0;
+/** Examinar no cuesta nada; luego se prueba con el botón o con Enter, alternando. */
+async function inspectThenTry(p, card, where) {
+  if (!card.inspect) return;
+  const b = await p.evaluate(() => {
+    const sc = window.game.scene.getScenes(true)[0];
+    const bub = sc.bubble;
+    if (!bub) return null;
+    const [, text, btn] = bub.parts;
+    const r = btn.getBounds();
+    const c = window.game.canvas.getBoundingClientRect();
+    return {
+      text: text.text,
+      x: c.left + ((r.x + r.width / 2) / 1280) * c.width,
+      y: c.top + ((r.y + r.height / 2) / 720) * c.height,
+      size: parseInt(text.style.fontSize, 10),
+    };
+  });
+  if (!b) {
+    problems.push(`${where}: el clic no abrió el globo de pista`);
+    return;
+  }
+  if (b.text !== card.inspect) problems.push(`${where}: pista distinta de la del nivel`);
+  if (b.size < 18) problems.push(`${where}: pista de ${b.size}px`);
+  const h = await hud(p);
+  await p.waitForTimeout(250);
+  const h2 = await hud(p);
+  if (h.strikes !== h2.strikes || h.score !== h2.score)
+    problems.push(`${where}: examinar cambió la alarma o el puntaje`);
+  if (tries++ % 2) await p.mouse.click(b.x, b.y);
+  else await p.keyboard.press('Enter');
+}
+
 for (const [key, id] of [
   ['1', 'a05'],
   ['2', 'a01'],
@@ -168,6 +201,7 @@ for (const [key, id] of [
       for (const c of wrongNow) {
         const before = await hud(p);
         const lit = await clickSpot(p, c.spots[0]);
+        await inspectThenTry(p, c, `${id}/${enc.id}/${c.spots[0]}`);
         log.spotsClicked++;
         log.wrongSpotClicks++;
         if (!lit) {
@@ -194,6 +228,7 @@ for (const [key, id] of [
       if (good) {
         for (const extra of good.spots.slice(1)) void extra; // varias zonas por carta: basta con probar la primera
         const lit = await clickSpot(p, good.spots[0]);
+        await inspectThenTry(p, good, `${id}/${enc.id}/${good.spots[0]}`);
         log.spotsClicked++;
         log.correctSpotClicks++;
         if (!lit) {
