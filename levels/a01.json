@@ -80,7 +80,8 @@
             "kind": "breach"
           },
           "motion": "through",
-          "spots": ["puesto"]
+          "spots": ["puesto"],
+          "inspect": "El puesto de identificación: aquí entras con tu propia cuenta."
         },
         {
           "id": "adivinar-clave",
@@ -89,7 +90,9 @@
             "kind": "bounce",
             "hint": "Aquí la autenticación funciona bien. No necesitas romperla, porque ya eres un usuario válido."
           },
-          "motion": "repeat"
+          "motion": "repeat",
+          "spots": ["teclado"],
+          "inspect": "Un teclado para probar contraseñas ajenas, una por una."
         },
         {
           "id": "evitar-login",
@@ -99,7 +102,8 @@
             "hint": "Sin sesión el sistema no te deja pasar. Entra como usuario legítimo."
           },
           "motion": "front",
-          "spots": ["barrera"]
+          "spots": ["barrera"],
+          "inspect": "La barrera: solo se levanta para quien ya tiene una sesión."
         }
       ],
       "stage": "login"
@@ -122,7 +126,8 @@
             "kind": "breach"
           },
           "motion": "through",
-          "spots": ["cortina"]
+          "spots": ["cortina"],
+          "inspect": "Una cortina tapa un botón. Taparlo no es lo mismo que prohibirlo."
         },
         {
           "id": "pedir-directo",
@@ -130,7 +135,9 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "around"
+          "motion": "around",
+          "spots": ["telefono"],
+          "inspect": "Un teléfono directo al servidor: no pasa por la pantalla."
         },
         {
           "id": "pedir-interfaz",
@@ -140,7 +147,8 @@
             "hint": "La interfaz no concede permisos, solo los muestra. Quien decide es el servidor."
           },
           "motion": "front",
-          "spots": ["ventanilla"]
+          "spots": ["ventanilla"],
+          "inspect": "Una ventanilla de la interfaz: muestra permisos, no los concede."
         },
         {
           "id": "esperar-boton",
@@ -149,7 +157,9 @@
             "kind": "bounce",
             "hint": "No va a aparecer. La interfaz solo refleja permisos, no los hace cumplir."
           },
-          "motion": "wait"
+          "motion": "wait",
+          "spots": ["reloj"],
+          "inspect": "Un reloj. Esperar no cambia lo que el servidor deja hacer."
         }
       ],
       "stage": "cortina"
@@ -172,7 +182,8 @@
             "kind": "breach"
           },
           "motion": "swap",
-          "spots": ["casillero-101", "casillero-103"]
+          "spots": ["casillero-101", "casillero-103"],
+          "inspect": "Casilleros con otros números. Solo habría que cambiar el número."
         },
         {
           "id": "mismo-id",
@@ -182,7 +193,8 @@
             "hint": "Con tu propio identificador solo llegas a lo tuyo."
           },
           "motion": "home",
-          "spots": ["casillero-102"]
+          "spots": ["casillero-102"],
+          "inspect": "Tu casillero: lleva tu número y es tuyo."
         },
         {
           "id": "id-invalido",
@@ -191,7 +203,9 @@
             "kind": "bounce",
             "hint": "Un formato inválido se rechaza al validar. Prueba con uno que sí pueda existir."
           },
-          "motion": "front"
+          "motion": "front",
+          "spots": ["sin-casillero"],
+          "inspect": "Un número que no corresponde a ningún casillero."
         }
       ],
       "stage": "casilleros"
@@ -214,7 +228,8 @@
             "kind": "breach"
           },
           "motion": "through",
-          "spots": ["barrera"]
+          "spots": ["barrera"],
+          "inspect": "El torniquete: se abre con cualquier sesión que exista."
         },
         {
           "id": "sin-sesion",
@@ -223,7 +238,9 @@
             "kind": "bounce",
             "hint": "Sin sesión sí te detienen: esta defensa comprueba justo eso."
           },
-          "motion": "front"
+          "motion": "front",
+          "spots": ["ranura"],
+          "inspect": "Una ranura para el pase. Sin pase no hay nada que mostrar."
         },
         {
           "id": "pedir-rol",
@@ -233,7 +250,8 @@
             "hint": "Esta defensa no revisa roles, así que pedirlos no te hace avanzar."
           },
           "motion": "wait",
-          "spots": ["pantalla"]
+          "spots": ["pantalla"],
+          "inspect": "Una pantalla de roles. Este torniquete no la lee."
         }
       ],
       "stage": "torniquete"
@@ -255,7 +273,9 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "grab"
+          "motion": "grab",
+          "spots": ["cajon-ajeno"],
+          "inspect": "Un cajón que se abre con solo pedir su número, sin mirar de quién es."
         },
         {
           "id": "factura-propia",
@@ -264,7 +284,9 @@
             "kind": "bounce",
             "hint": "Esa te corresponde: el sistema te la entrega y no pasa nada nuevo."
           },
-          "motion": "home"
+          "motion": "home",
+          "spots": ["cajon-propio"],
+          "inspect": "Un cajón con tu nombre: son tus propias facturas."
         },
         {
           "id": "factura-inexistente",
@@ -273,7 +295,9 @@
             "kind": "bounce",
             "hint": "Una factura inexistente no devuelve datos de nadie."
           },
-          "motion": "shrink"
+          "motion": "shrink",
+          "spots": ["cajon-vacio"],
+          "inspect": "Un cajón sin número: no hay nada archivado ahí."
         }
       ],
       "stage": "archivo"

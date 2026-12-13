@@ -1,7 +1,7 @@
 // Lógica pura del feedback (sin Phaser): qué efectos corresponden a cada nivel y cuáles se permiten.
 // Reglas del SRS §5.1b: sacudida con factor 0–100 %, "reducir destellos", nunca más de 3 destellos
 // por segundo (WCAG 2.3.1) y hit-stop ≤ 0,15 s en tiempo real.
-export type FeedbackLevel = 'small' | 'medium' | 'large';
+export type FeedbackLevel = 'small' | 'fail' | 'medium' | 'large';
 
 export interface FeedbackSettings {
   /** Intensidad de sacudida, 0..1. */
@@ -24,6 +24,8 @@ const BASE: Record<
   { shake: number; flash: boolean; particles: number; hitStopMs: number }
 > = {
   small: { shake: 0, flash: false, particles: 0, hitStopMs: 0 },
+  // La defensa detecta un intento equivocado: sacudida corta, sin destello ni partículas.
+  fail: { shake: 0.35, flash: false, particles: 0, hitStopMs: 0 },
   medium: { shake: 0.3, flash: true, particles: 9, hitStopMs: 0 },
   large: { shake: 1, flash: true, particles: 12, hitStopMs: 120 },
 };

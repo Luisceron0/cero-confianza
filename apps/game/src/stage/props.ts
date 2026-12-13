@@ -173,6 +173,11 @@ const DRAW: Record<StageId, Draw> = {
     line(b, STEEL, 4, -56, -96, -38, -96);
     line(b, STEEL, 4, -56, -84, -38, -84);
     turnstile(b, g, 34);
+    // Teclado para probar contraseñas ajenas: aquí la autenticación ya funciona.
+    box(b, INK, -190, -100, 64, 100, 6);
+    [0, 1, 2].forEach((r) =>
+      [0, 1, 2].forEach((c) => disc(b, STEEL, -174 + c * 16, -84 + r * 18, 5)),
+    );
     return { open: { angle: 84 } };
   },
   // Una cortina tapa el botón, pero la ventanilla de al lado sigue ahí.
@@ -186,6 +191,15 @@ const DRAW: Record<StageId, Draw> = {
     box(b, INK, 126, -150, 84, 72, 8);
     box(b, WHITE, 138, -138, 60, 36, 4);
     line(b, STEEL, 4, 146, -88, 190, -88);
+    // Teléfono directo al servidor y reloj de espera.
+    box(b, INK, -230, -46, 80, 46, 8);
+    box(b, STEEL, -224, -66, 68, 18, 8);
+    disc(b, WHITE, -204, -24, 6);
+    disc(b, WHITE, -176, -24, 6);
+    disc(b, INK, 270, -160, 28);
+    disc(b, WHITE, 270, -160, 22);
+    line(b, INK, 4, 270, -160, 270, -178);
+    line(b, INK, 4, 270, -160, 284, -152);
     // La cortina es la parte móvil: al destaparla se enrolla y deja ver el botón.
     for (let i = 0; i < 6; i++) box(g, i % 2 ? 0x2f9a95 : TEAL, -92 + i * 31, 2, 31, 150, 8);
     g.setPosition(0, -184);
@@ -202,6 +216,8 @@ const DRAW: Record<StageId, Draw> = {
       disc(target, FOCUS, ox + 58, oy + 84, 5);
     });
     box(b, WHITE, 56, -70, 48, 56, 2);
+    // Un número imposible: el hueco no es ningún casillero.
+    b.lineStyle(4, INK, 0.6).strokeRoundedRect(140, -150, 76, 150, 4);
     g.setPosition(42, -150);
     return {
       open: { x: 66 },
@@ -209,11 +225,15 @@ const DRAW: Record<StageId, Draw> = {
         { x: -80, y: -119, t: '101' },
         { x: 0, y: -119, t: '102' },
         { x: 80, y: -119, t: '103' },
+        { x: 178, y: -119, t: '??' },
       ],
     };
   },
   torniquete(b, g) {
     turnstile(b, g, 0);
+    // Ranura del pase: sin pase no hay nada que mostrar.
+    box(b, INK, -160, -116, 60, 60, 8);
+    box(b, STEEL, -148, -90, 36, 8, 3);
     box(b, STEEL, -70, -186, 140, 48, 10);
     disc(b, FOCUS, -40, -162, 12);
     line(b, WHITE, 5, -14, -170, 50, -170);
@@ -223,14 +243,15 @@ const DRAW: Record<StageId, Draw> = {
   // Archivador: un cajón se abre con solo pedir su número.
   archivo(b, g) {
     box(b, INK, -66, -190, 132, 190, 6);
-    [-182, -62].forEach((y) => {
+    [-182, -122].forEach((y) => {
       box(b, STEEL, -58, y, 116, 54, 4);
       box(b, WHITE, -24, y + 18, 48, 10, 5);
     });
-    box(g, WHITE, -40, -150, 60, 40, 3);
-    line(g, STEEL, 4, -30, -138, 8, -138);
-    box(g, STEEL, -58, -122, 116, 54, 4);
-    box(g, WHITE, -24, -104, 48, 10, 5);
+    // El cajón de abajo es el que se abre con solo pedir su número, sin mirar de quién es.
+    box(g, WHITE, -40, -90, 60, 40, 3);
+    line(g, STEEL, 4, -30, -78, 8, -78);
+    box(g, STEEL, -58, -62, 116, 54, 4);
+    box(g, WHITE, -24, -44, 48, 10, 5);
     return { open: { x: 34, y: 6 } };
   },
   // Estante con cajas casi iguales.

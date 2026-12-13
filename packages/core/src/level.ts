@@ -52,10 +52,11 @@ export const STAGE_IDS = [
  * y el rejuego no cambian. Los escenarios que no figuran aquí solo se juegan con tarjetas.
  */
 export const STAGE_SPOTS = {
-  login: ['puesto', 'barrera'],
-  cortina: ['cortina', 'ventanilla'],
-  casilleros: ['casillero-101', 'casillero-102', 'casillero-103'],
-  torniquete: ['barrera', 'pantalla'],
+  login: ['puesto', 'barrera', 'teclado'],
+  cortina: ['cortina', 'ventanilla', 'telefono', 'reloj'],
+  casilleros: ['casillero-101', 'casillero-102', 'casillero-103', 'sin-casillero'],
+  archivo: ['cajon-propio', 'cajon-vacio', 'cajon-ajeno'],
+  torniquete: ['barrera', 'pantalla', 'ranura'],
   formulario: ['formulario', 'puerta', 'administrador'],
   registro: ['libro', 'sobre', 'archivador', 'tijeras'],
   consulta: ['hueco', 'bloques', 'repetir'],

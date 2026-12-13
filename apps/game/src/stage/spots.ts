@@ -15,19 +15,29 @@ export const SPOT_RECTS: {
   login: {
     puesto: { x: -104, y: -120, w: 84, h: 120 },
     barrera: { x: 0, y: -112, w: 92, h: 112 },
+    teclado: { x: -190, y: -100, w: 64, h: 100 },
   },
   cortina: {
     cortina: { x: -96, y: -190, w: 192, h: 160 },
     ventanilla: { x: 126, y: -150, w: 84, h: 72 },
+    telefono: { x: -230, y: -70, w: 80, h: 70 },
+    reloj: { x: 240, y: -190, w: 60, h: 60 },
   },
   casilleros: {
     'casillero-101': { x: -118, y: -150, w: 76, h: 150 },
     'casillero-102': { x: -38, y: -150, w: 76, h: 150 },
     'casillero-103': { x: 42, y: -150, w: 76, h: 150 },
+    'sin-casillero': { x: 140, y: -150, w: 76, h: 150 },
   },
   torniquete: {
     barrera: { x: -34, y: -112, w: 90, h: 112 },
     pantalla: { x: -70, y: -186, w: 140, h: 48 },
+    ranura: { x: -160, y: -116, w: 60, h: 60 },
+  },
+  archivo: {
+    'cajon-propio': { x: -58, y: -182, w: 116, h: 54 },
+    'cajon-vacio': { x: -58, y: -122, w: 116, h: 54 },
+    'cajon-ajeno': { x: -58, y: -62, w: 116, h: 54 },
   },
   // La puerta de salida es de la habitación, no del objeto: queda a la derecha del origen.
   formulario: {

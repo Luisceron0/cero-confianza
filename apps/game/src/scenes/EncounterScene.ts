@@ -134,7 +134,7 @@ export class EncounterScene extends Phaser.Scene {
           this.list?.destroy();
           this.list = null;
         } else this.list?.disable(i);
-        feedback(this, 'small', W / 2, 600);
+        feedback(this, enc ? 'fail' : 'small', W / 2, 600);
         const prefix = enc ? 'Pista' : 'Ese arreglo no la detiene';
         narration.setColor(BAD).setText(`${prefix}: ${out.text}`);
         announce(speak(`${prefix}: ${out.text}`, this.list?.describeFocus() ?? ''));

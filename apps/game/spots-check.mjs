@@ -38,6 +38,15 @@ async function hover(x, y) {
   });
   await page.mouse.move(r.l + (x / 1280) * r.w, r.t + (y / 720) * r.h);
 }
+// Un clic examina (pista gratis, la alarma no se mueve); Enter, o el botón, prueba ahí.
+const tryClick = async (x, y) => {
+  const before = await alarm();
+  await click(x, y);
+  await page.waitForTimeout(300);
+  checks['examinar no cuesta alarma'] =
+    (checks['examinar no cuesta alarma'] ?? true) && (await alarm()) === before;
+  await page.keyboard.press('Enter');
+};
 const PROP_X = 640;
 const FLOOR_Y = 340;
 const at = (r) => [PROP_X + r.x + r.w / 2, FLOOR_Y + r.y + r.h / 2];
@@ -88,12 +97,12 @@ for (const r of [
 checks['pasar el ratón resalta cada objeto'] = lit.every(Boolean);
 await hover(...at({ x: -104, y: -120, w: 84, h: 120 }));
 await page.waitForTimeout(150);
-await click(...at({ x: -104, y: -120, w: 84, h: 120 }));
+await tryClick(...at({ x: -104, y: -120, w: 84, h: 120 }));
 await closePanel();
 
 // 2. Cortina: clic en la cortina (destapa el botón y elige la carta).
 await enterRoom();
-await click(...at({ x: -96, y: -190, w: 192, h: 160 }));
+await tryClick(...at({ x: -96, y: -190, w: 192, h: 160 }));
 checks['la cortina se enrolla y el panel explica'] = await page
   .waitForFunction(() => !!document.querySelector('[role=dialog]'), null, { timeout: 8000 })
   .then(() => true)
@@ -102,26 +111,23 @@ await closePanel();
 
 // 3. Casilleros: primero el propio (102, fallo), luego otro (101, acierto).
 await enterRoom();
-await click(...at({ x: -38, y: -150, w: 76, h: 150 }));
+await tryClick(...at({ x: -38, y: -150, w: 76, h: 150 }));
 await page.waitForTimeout(500);
 checks['un clic equivocado cuenta como fallo (alarma 1 de 3)'] = (await alarm()).includes('1 de 3');
-await click(...at({ x: -118, y: -150, w: 76, h: 150 }));
+await tryClick(...at({ x: -118, y: -150, w: 76, h: 150 }));
 await closePanel();
 
 // 4. Torniquete: la pantalla (fallo) y luego la barrera (acierto).
 await enterRoom();
-await click(...at({ x: -70, y: -186, w: 140, h: 48 }));
+await tryClick(...at({ x: -70, y: -186, w: 140, h: 48 }));
 await page.waitForTimeout(500);
 checks['segundo fallo (alarma 2 de 3)'] = (await alarm()).includes('2 de 3');
-await click(...at({ x: -34, y: -112, w: 90, h: 112 }));
+await tryClick(...at({ x: -34, y: -112, w: 90, h: 112 }));
 await closePanel();
 
-// 5. Archivo: sin zonas, solo tarjetas (la correcta es la que pide la factura de otra persona).
+// 5. Archivo: el cajón que se abre con solo pedir su número (factura de otra persona).
 await enterRoom();
-const t5 = await texts();
-const cards5 = t5.filter((x) => /^(Pedir|Buscar)/.test(x));
-const idx = cards5.findIndex((x) => x.includes('de otra persona'));
-await page.keyboard.press(String(idx + 1));
+await tryClick(...at({ x: -58, y: -62, w: 116, h: 54 }));
 await closePanel();
 
 // 6. Defensa: se elige el arreglo correcto por su texto.
