@@ -295,7 +295,12 @@
           "correct": false,
           "explanation": "Una dependencia comprometida puede entrar y actuar en días. El análisis tiene que ocurrir en cada cambio."
         }
-      ]
+      ],
+      "detail": {
+        "what": "Lockfile y npm ci fijan lo que se instala, se desactivan los scripts de instalación, el PR revisa las dependencias nuevas y los tokens del build tienen permisos mínimos.",
+        "why": "npm ci falla si algo no coincide con el lockfile, sin scripts un paquete no ejecuta código al instalarse y un token mínimo limita el robo.",
+        "when": "ignore-scripts solo retrasa los scripts: npm run y npm test siguen ejecutándose, y los paquetes que los necesitan se permiten uno a uno."
+      }
     }
   ]
 }

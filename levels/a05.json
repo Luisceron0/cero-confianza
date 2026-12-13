@@ -300,7 +300,12 @@
           "correct": false,
           "explanation": "Recortar la longitud no separa los datos del código: un dato corto también puede cambiar la consulta."
         }
-      ]
+      ],
+      "detail": {
+        "what": "El INSERT se escribe con marcadores y los valores, como el User-Agent, se envían aparte mediante el driver de la base de datos.",
+        "why": "La base de datos recibe la estructura de la consulta y los datos por separado, así que un dato nunca puede cambiar la estructura.",
+        "when": "Sirve para cualquier consulta, también logs y analítica con datos de cabeceras. No sirve para nombres de tablas, columnas ni ASC o DESC: ahí se elige entre valores fijos permitidos."
+      }
     },
     {
       "id": "fix-datos",
@@ -333,7 +338,12 @@
           "correct": false,
           "explanation": "Quien ataca no pasa por tu frontend: envía la petición directamente, así que esa validación no lo detiene."
         }
-      ]
+      ],
+      "detail": {
+        "what": "La consulta se define con marcadores y el driver envía los valores por separado.",
+        "why": "El motor conoce la estructura antes de ver los datos, así que nada de lo que llegue se interpreta como código. Escapar comillas a mano depende del motor y un caso olvidado basta.",
+        "when": "Vale en cualquier lenguaje y con ORMs sin concatenar texto. Un procedimiento almacenado no basta si arma SQL dinámico por dentro. Ayuda un usuario de base de datos con permisos mínimos."
+      }
     }
   ]
 }

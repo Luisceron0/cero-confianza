@@ -46,6 +46,17 @@ export const STAGE_IDS = [
   'maquina',
   'llave',
 ] as const;
+/**
+ * Zonas del escenario donde se puede hacer clic para elegir una carta (aventura gráfica). Es
+ * presentación: elegir con un clic es exactamente elegir la carta, así que las reglas, el puntaje
+ * y el rejuego no cambian. Los escenarios que no figuran aquí solo se juegan con tarjetas.
+ */
+export const STAGE_SPOTS = {
+  login: ['puesto', 'barrera'],
+  cortina: ['cortina'],
+  casilleros: ['casillero-101', 'casillero-102', 'casillero-103'],
+  torniquete: ['barrera', 'pantalla'],
+} as const satisfies Partial<Record<(typeof STAGE_IDS)[number], readonly string[]>>;
 export const AVATARS = ['dato', 'peticion', 'paquete'] as const;
 export type Motion = (typeof BREACH_MOTIONS)[number] | (typeof BOUNCE_MOTIONS)[number];
 export type StageId = (typeof STAGE_IDS)[number];
@@ -57,6 +68,8 @@ const Card = z
     label: SHORT,
     effect: Effect,
     motion: z.enum([...BREACH_MOTIONS, ...BOUNCE_MOTIONS]),
+    /** Objetos del escenario que, al pulsarlos, eligen esta carta. */
+    spots: z.array(ID).max(3).optional(),
   })
   .refine(
     (c) =>
@@ -83,14 +96,43 @@ const Encounter = z
   })
   .refine((e) => countWords(e.weakness, e.whyFailed, e.howItWorks) <= MAX_PANEL_WORDS, {
     message: `El panel supera ${MAX_PANEL_WORDS} palabras`,
+  })
+  .superRefine((e, ctx) => {
+    const allowed: readonly string[] =
+      (STAGE_SPOTS as Record<string, readonly string[]>)[e.stage] ?? [];
+    const seen = new Set<string>();
+    for (const spot of e.cards.flatMap((c) => c.spots ?? [])) {
+      if (!allowed.includes(spot))
+        ctx.addIssue({
+          code: 'custom',
+          message: `${e.id}: la zona ${spot} no existe en ${e.stage}`,
+        });
+      if (seen.has(spot))
+        ctx.addIssue({ code: 'custom', message: `${e.id}: la zona ${spot} elige dos cartas` });
+      seen.add(spot);
+    }
   });
 
 const FixOption = z.object({ id: ID, label: SHORT, correct: z.boolean(), explanation: SHORT });
-const Fix = z.object({
-  id: ID,
-  source: Source,
-  options: z.array(FixOption).min(3).max(4),
+/** Por qué el arreglo correcto funciona y hasta dónde llega; el panel completo cabe en 80 palabras. */
+const FixDetail = z.object({
+  what: z.string().min(1).max(300),
+  why: z.string().min(1).max(300),
+  when: z.string().min(1).max(300),
 });
+const Fix = z
+  .object({
+    id: ID,
+    source: Source,
+    detail: FixDetail.optional(),
+    options: z.array(FixOption).min(3).max(4),
+  })
+  .refine(
+    (f) => !f.detail || countWords(f.detail.what, f.detail.why, f.detail.when) <= MAX_PANEL_WORDS,
+    {
+      message: `El panel del arreglo supera ${MAX_PANEL_WORDS} palabras`,
+    },
+  );
 
 const Node = z.object({
   id: ID,
@@ -120,6 +162,7 @@ export type Level = z.infer<typeof LevelSchema>;
 export type LevelNode = z.infer<typeof Node>;
 export type Encounter = z.infer<typeof Encounter>;
 export type Fix = z.infer<typeof Fix>;
+export type FixDetail = z.infer<typeof FixDetail>;
 export type Card = z.infer<typeof Card>;
 export type CardEffect = z.infer<typeof Effect>;
 

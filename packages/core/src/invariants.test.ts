@@ -172,9 +172,9 @@ describe('alarma', () => {
   it('en la defensa, equivocarse con todos los arreglos falsos pierde la partida', () => {
     const lvl = LEVELS['a01']!;
     let s = newGame(lvl, 6);
-    while (s.phase === 'attack') s = step(lvl, s, best(lvl, s, Math.random)).state;
+    while (s.phase === 'attack') s = step(lvl, s, best(lvl, s, createRng(1).next)).state;
     expect(s.phase).toBe('defense');
-    while (s.pending) s = step(lvl, s, worst(lvl, s, Math.random)).state;
+    while (s.pending) s = step(lvl, s, worst(lvl, s, createRng(1).next)).state;
     expect(s.phase).toBe('lost');
     expect(s.lostIn).toBe('defense');
   });

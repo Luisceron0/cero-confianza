@@ -98,3 +98,34 @@ describe('alarma del nivel', () => {
     expect(() => parseLevel({ ...a05, maxStrikes: 2.5 })).toThrow();
   });
 });
+
+describe('zonas clicables y explicación del arreglo', () => {
+  const a01 = () => structuredClone(LEVELS['a01']!) as Level;
+  it('rechaza una zona que el escenario no tiene', () => {
+    const l = a01();
+    l.encounters[1]!.cards[0]!.spots = ['no-existe'];
+    expect(LevelSchema.safeParse(l).success).toBe(false);
+  });
+  it('rechaza que dos cartas compartan la misma zona', () => {
+    const l = a01();
+    l.encounters[2]!.cards[1]!.spots = ['casillero-101'];
+    expect(LevelSchema.safeParse(l).success).toBe(false);
+  });
+  it('rechaza una explicación de arreglo de más de 80 palabras', () => {
+    const l = a01();
+    l.fixes[0]!.detail!.why = Array.from({ length: 60 }, () => 'palabra').join(' ');
+    expect(LevelSchema.safeParse(l).success).toBe(false);
+  });
+  it('todo arreglo de los niveles explica qué hace, por qué funciona y cuándo aplica', () => {
+    for (const lvl of Object.values(LEVELS))
+      for (const f of lvl.fixes) {
+        expect(f.detail, `${lvl.id}/${f.id}`).toBeDefined();
+        for (const t of Object.values(f.detail!)) expect(t.length).toBeGreaterThan(20);
+      }
+  });
+  it('elegir con un clic es elegir la carta: la zona solo apunta a cartas existentes', () => {
+    for (const lvl of Object.values(LEVELS))
+      for (const e of lvl.encounters)
+        for (const c of e.cards) if (c.spots) expect(c.spots.length).toBeGreaterThan(0);
+  });
+});

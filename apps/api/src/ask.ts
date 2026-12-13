@@ -56,6 +56,13 @@ export function nodeContext(level: Level, nodeId: string) {
     `Por qué falló: ${enc.whyFailed}`,
     `Cómo debe funcionar: ${enc.howItWorks}`,
     `Categoría: ${level.owaspCategory}`,
+    ...(fix?.detail
+      ? [
+          `Arreglo correcto, qué hace: ${fix.detail.what}`,
+          `Arreglo correcto, por qué funciona: ${fix.detail.why}`,
+          `Arreglo correcto, cuándo aplica y límites: ${fix.detail.when}`,
+        ]
+      : []),
     ...(fix
       ? fix.options.map(
           (o) => `Arreglo "${o.label}" (${o.correct ? 'correcto' : 'falso'}): ${o.explanation}`,

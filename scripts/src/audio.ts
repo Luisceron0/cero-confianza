@@ -18,8 +18,14 @@ export function collectNarrations(levels: readonly Level[]): Narration[] {
       });
     }
     for (const f of level.fixes) {
-      for (const o of f.options)
-        out.push({ id: `fix:${level.id}:${f.id}:${o.id}`, text: o.explanation });
+      for (const o of f.options) {
+        // El arreglo correcto se narra con el mismo texto que muestra el panel (qué, por qué, cuándo).
+        const d = o.correct ? f.detail : undefined;
+        out.push({
+          id: `fix:${level.id}:${f.id}:${o.id}`,
+          text: d ? `${d.what} ${d.why} ${d.when}` : o.explanation,
+        });
+      }
     }
   }
   return out;

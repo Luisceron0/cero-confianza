@@ -79,7 +79,8 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "through"
+          "motion": "through",
+          "spots": ["puesto"]
         },
         {
           "id": "adivinar-clave",
@@ -97,7 +98,8 @@
             "kind": "bounce",
             "hint": "Sin sesión el sistema no te deja pasar. Entra como usuario legítimo."
           },
-          "motion": "front"
+          "motion": "front",
+          "spots": ["barrera"]
         }
       ],
       "stage": "login"
@@ -106,13 +108,22 @@
       "id": "enc-interfaz",
       "defenseName": "Botón oculto",
       "weakness": "El botón para ver facturas ajenas está oculto en la interfaz.",
-      "whyFailed": "Ocultar un botón no impide pedir el recurso directamente: quien ataca puede escribir la petición a mano sin usar la pantalla.",
-      "howItWorks": "La interfaz solo refleja los permisos. Es el servidor quien tiene que hacerlos cumplir.",
+      "whyFailed": "Ocultar un botón solo esconde la entrada en pantalla. Quien ataca puede destaparlo o escribir la petición a mano, y si el servidor no comprueba permisos, funciona igual.",
+      "howItWorks": "La interfaz solo refleja los permisos; no los hace cumplir. El servidor debe comprobarlos en cada petición. Ocultar lo que no se puede usar sigue siendo una ayuda para la persona usuaria.",
       "source": {
         "label": "OWASP Authorization Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
       },
       "cards": [
+        {
+          "id": "destapar-boton",
+          "label": "Destapar el botón oculto y pulsarlo: el servidor no comprueba quién lo pide",
+          "effect": {
+            "kind": "breach"
+          },
+          "motion": "through",
+          "spots": ["cortina"]
+        },
         {
           "id": "pedir-directo",
           "label": "Pedir el recurso directamente, aunque el botón no exista",
@@ -122,11 +133,11 @@
           "motion": "around"
         },
         {
-          "id": "buscar-boton",
-          "label": "Buscar el botón oculto en la pantalla",
+          "id": "pedir-interfaz",
+          "label": "Pedirle a la interfaz que te dé permiso",
           "effect": {
             "kind": "bounce",
-            "hint": "No necesitas la pantalla. El botón es solo interfaz y puedes pedir el recurso sin él."
+            "hint": "La interfaz no concede permisos, solo los muestra. Quien decide es el servidor."
           },
           "motion": "front"
         },
@@ -159,7 +170,8 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "swap"
+          "motion": "swap",
+          "spots": ["casillero-101", "casillero-103"]
         },
         {
           "id": "mismo-id",
@@ -168,7 +180,8 @@
             "kind": "bounce",
             "hint": "Con tu propio identificador solo llegas a lo tuyo."
           },
-          "motion": "home"
+          "motion": "home",
+          "spots": ["casillero-102"]
         },
         {
           "id": "id-invalido",
@@ -199,7 +212,8 @@
           "effect": {
             "kind": "breach"
           },
-          "motion": "through"
+          "motion": "through",
+          "spots": ["barrera"]
         },
         {
           "id": "sin-sesion",
@@ -217,7 +231,8 @@
             "kind": "bounce",
             "hint": "Esta defensa no revisa roles, así que pedirlos no te hace avanzar."
           },
-          "motion": "wait"
+          "motion": "wait",
+          "spots": ["pantalla"]
         }
       ],
       "stage": "torniquete"
@@ -281,13 +296,13 @@
           "id": "ocultar-boton",
           "label": "Ocultar el botón en el frontend",
           "correct": false,
-          "explanation": "Ocultar algo en la interfaz no impide pedir el recurso directamente."
+          "explanation": "Ocultar algo en la interfaz no impide pedir el recurso directamente. OWASP: las comprobaciones del cliente mejoran la experiencia, pero nunca deben decidir el acceso."
         },
         {
           "id": "usar-uuid",
           "label": "Cambiar los identificadores por UUID como única medida",
           "correct": false,
-          "explanation": "Los UUID solo dificultan la enumeración. El control real es la autorización por objeto."
+          "explanation": "Un UUID aleatorio dificulta adivinar el identificador y es una defensa extra, pero si alguien lo obtiene y el servidor no comprueba el dueño, el acceso sigue abierto."
         },
         {
           "id": "confiar-userid",
@@ -295,7 +310,12 @@
           "correct": false,
           "explanation": "Lo que envía el cliente lo controla quien ataca. La identidad debe salir de la sesión del servidor."
         }
-      ]
+      ],
+      "detail": {
+        "what": "El servidor busca el recurso por su identificador y por el dueño que sale de tu sesión, nunca de datos que envía el cliente. Si no coinciden, responde 404 igual que si no existiera.",
+        "why": "La comprobación vive en el servidor y se repite en cada petición, así que quien ataca no puede saltársela.",
+        "when": "Vale para cada recurso con dueño y cada acción: ver, editar y borrar. Los UUID y ocultar botones ayudan, pero no sustituyen esta comprobación."
+      }
     }
   ]
 }
