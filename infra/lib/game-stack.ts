@@ -287,7 +287,7 @@ export class GameStack extends Stack {
     stage.routeSettings = routeSettings;
     // La etapa referencia rutas por clave: si se crea antes que ellas, CloudFormation falla
     // ("Unable to find Route by key"). El orden se fuerza con una dependencia explícita.
-    for (const r of routes) stage.addDependency(r.node.defaultChild as apigw.CfnRoute);
+    for (const r of routes) stage.addResourceDependency(r.node.defaultChild as apigw.CfnRoute);
 
     // ---------- Observabilidad ----------
     const alarmCfg = {
