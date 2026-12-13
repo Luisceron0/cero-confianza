@@ -63,3 +63,28 @@ describe('cliente del API ante respuestas no confiables', () => {
     expect(await createSession('a05')).toBeNull();
   });
 });
+
+describe('mensajes de envío del puntaje', () => {
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn()));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+  const submit = async (status: number, body: unknown = {}) => {
+    const { submitScore } = await load();
+    vi.mocked(fetch).mockReturnValue(reply(body, status));
+    const r = await submitScore('t', 'Luis_01', []);
+    return r.ok ? '' : r.message;
+  };
+
+  it('429 y 5xx explican que se puede reintentar', async () => {
+    expect(await submit(429, { message: 'Too Many Requests' })).toMatch(/muchos envíos/);
+    expect(await submit(500)).toMatch(/Inténtalo de nuevo/);
+    expect(await submit(503)).toMatch(/Inténtalo de nuevo/);
+  });
+
+  it('los códigos conocidos conservan su mensaje', async () => {
+    expect(await submit(409, { error: { code: 'session_unavailable' } })).toMatch(/ya se envió/);
+    expect(await submit(401, { error: { code: 'bad_signature' } })).toMatch(/no es válida/);
+  });
+});

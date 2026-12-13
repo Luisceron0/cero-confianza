@@ -68,6 +68,18 @@ export async function submitScore(
   ) {
     return { ok: true, score: r.json['score'], rank: r.json['rank'] };
   }
+  if (r.status === 429) {
+    return {
+      ok: false,
+      message: 'Hay muchos envíos ahora mismo. Espera unos segundos e inténtalo de nuevo.',
+    };
+  }
+  if (r.status >= 500) {
+    return {
+      ok: false,
+      message: 'No se pudo guardar tu puntaje ahora. Inténtalo de nuevo en unos segundos.',
+    };
+  }
   const code = isObj(r.json) && isObj(r.json['error']) ? r.json['error']['code'] : undefined;
   const messages: Record<string, string> = {
     bad_request:
