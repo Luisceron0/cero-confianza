@@ -30,6 +30,8 @@ export function score(
   const level = Object.hasOwn(levels, levelId) ? levels[levelId] : undefined;
   if (!level) throw new InvalidMoveError('nivel desconocido');
   const state = replay(level, seed, moves);
+  // Una partida perdida (alarma) tampoco puntúa ni entra al ranking.
+  if (state.phase === 'lost') throw new InvalidMoveError('la partida se perdió');
   if (state.phase !== 'done') throw new InvalidMoveError('la partida no terminó');
   return {
     score: scoreOf(state),

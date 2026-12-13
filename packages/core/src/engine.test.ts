@@ -14,12 +14,19 @@ import { score } from './score.js';
 
 const level = LEVELS['a05']!;
 
-/** Juega eligiendo siempre la opción correcta; `mistakes` errores previos por decisión. */
+/**
+ * Juega eligiendo la opción correcta. Con `mistakes` > 0 se equivoca una vez por decisión hasta
+ * llegar a ese número de errores en la pasada (así nunca pierde si `mistakes` < maxStrikes).
+ */
 function playOptimal(seed: number, mistakes = 0, lvl: Level = level): Move[] {
   const moves: Move[] = [];
   let state = newGame(lvl, seed);
+  let usedInPass = 0;
+  let lastKind = '';
   while (state.pending) {
     const p = state.pending;
+    if (p.kind !== lastKind) usedInPass = 0;
+    lastKind = p.kind;
     const wrong: string[] = [];
     let right = '';
     if (p.kind === 'card') {
@@ -35,7 +42,9 @@ function playOptimal(seed: number, mistakes = 0, lvl: Level = level): Move[] {
         else wrong.push(o.id);
       }
     }
-    const picks = [...wrong.slice(0, mistakes), right];
+    const slip = usedInPass < mistakes && !state.pending.order.every((id) => id === right);
+    if (slip) usedInPass++;
+    const picks = [...(slip ? wrong.slice(0, 1) : []), right];
     for (const id of picks) {
       const m: Move = { kind: p.kind, id };
       moves.push(m);
@@ -164,7 +173,7 @@ describe('puntaje', () => {
     const r = score(7, playOptimal(7, 2), 'a05');
     expect(r.errors).toBeGreaterThan(0);
     expect(r.score).toBe(600 - 40 * r.errors);
-    const worst = score(7, playOptimal(7, 3), 'a05');
+    const worst = score(7, playOptimal(7, level.maxStrikes - 1), 'a05');
     expect(worst.score).toBeGreaterThanOrEqual(0);
   });
   it('es puro: cliente y servidor obtienen lo mismo', () => {

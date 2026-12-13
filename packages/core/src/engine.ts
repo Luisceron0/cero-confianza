@@ -3,7 +3,9 @@ import { nextNodeId } from './graph.js';
 import type { CardEffect, Level } from './level.js';
 import { createRng, shuffle } from './prng.js';
 
-export type Phase = 'attack' | 'defense' | 'done';
+/** `lost`: la alarma llegó al máximo de fallos de la pasada. No puntúa ni entra al ranking. */
+export type Phase = 'attack' | 'defense' | 'done' | 'lost';
+export type Pass = 'attack' | 'defense';
 
 /** Decisión abierta: el jugador elige una carta (ataque) o una opción de arreglo (defensa). */
 export interface Pending {
@@ -21,10 +23,14 @@ export interface GameState {
   seed: number;
   rng: number;
   phase: Phase;
+  /** Pasada en la que se perdió; null mientras la partida sigue o si se completó. */
+  lostIn: Pass | null;
   nodeId: string;
   pending: Pending | null;
   scored: number;
   errors: number;
+  /** Fallos de la pasada en curso (se reinicia al cambiar de pasada). El de enseñanza no cuenta. */
+  strikes: number;
   turns: number;
 }
 
@@ -109,7 +115,9 @@ function settle(level: Level, state: GameState): GameState {
     if (!next) throw new Error(`callejón sin salida: ${nodeId}`);
     nodeId = next;
   }
-  return { ...state, rng: rng.state(), phase, nodeId, pending };
+  // Al pasar de ataque a defensa la alarma vuelve a cero: cada pasada tiene su propio margen.
+  const strikes = phase === state.phase ? state.strikes : 0;
+  return { ...state, rng: rng.state(), phase, nodeId, pending, strikes };
 }
 
 export function newGame(level: Level, seed: number): GameState {
@@ -119,10 +127,12 @@ export function newGame(level: Level, seed: number): GameState {
     seed: s,
     rng: s,
     phase: 'attack',
+    lostIn: null,
     nodeId: level.startNodeId,
     pending: null,
     scored: 0,
     errors: 0,
+    strikes: 0,
     turns: 0,
   });
 }
@@ -156,12 +166,14 @@ export function step(
 
   const turns = state.turns + 1;
   if (!advance) {
-    const next: GameState = {
-      ...state,
-      turns,
-      errors: state.errors + (teaching ? 0 : 1),
-      pending: { ...p, disabled: [...p.disabled, move.id] },
-    };
+    const strikes = state.strikes + (teaching ? 0 : 1);
+    const base = { ...state, turns, strikes, errors: state.errors + (teaching ? 0 : 1) };
+    // Un fallo de verdad cuenta: al llegar al máximo de la pasada la partida se pierde.
+    if (strikes >= level.maxStrikes && (state.phase === 'attack' || state.phase === 'defense')) {
+      const lost: GameState = { ...base, phase: 'lost', lostIn: state.phase, pending: null };
+      return { state: lost, outcome: { correct: false, text, teaching } };
+    }
+    const next: GameState = { ...base, pending: { ...p, disabled: [...p.disabled, move.id] } };
     return { state: next, outcome: { correct: false, text, teaching } };
   }
   const nodeId = nextNodeId(level, state.nodeId) ?? state.nodeId;

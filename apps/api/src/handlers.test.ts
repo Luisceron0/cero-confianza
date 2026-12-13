@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { handle, MAX_MOVES, SESSION_TTL_MS, type Deps } from './handlers.js';
-import { honestMoves, makeDeps, SECRET } from './test-helpers.js';
+import { honestMoves, losingMoves, makeDeps, SECRET } from './test-helpers.js';
 import { signToken, verifyToken } from './token.js';
 import { MemoryStore } from './memory-store.js';
 
@@ -183,6 +183,20 @@ describe('POST /scores', () => {
       (await handle(post('/scores', { token: s.token, alias: 'Luis_01', moves: good }), d, 'r'))
         .status,
     ).toBe(200);
+  });
+
+  it('partida perdida por la alarma → 400 y no se guarda nada, ni con jugadas extra', async () => {
+    const d = makeDeps();
+    const s = await newSession(d);
+    const lost = losingMoves('a05', s.seed);
+    const extra = [...lost, ...honestMoves('a05', s.seed).slice(0, 2)];
+    for (const moves of [lost, extra]) {
+      const r = await handle(post('/scores', { token: s.token, alias: 'Luis_01', moves }), d, 'r');
+      expect(r.status).toBe(400);
+      expect(r.reason).toBe('replay_invalid');
+    }
+    expect(d.store.sessions.get(s.sessionId)!.used).toBe(false);
+    expect(d.store.scores?.length ?? 0).toBe(0);
   });
 
   it('un campo inesperado en las jugadas no se acepta', async () => {

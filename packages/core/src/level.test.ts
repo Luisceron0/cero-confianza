@@ -83,3 +83,18 @@ describe('chequeo de grafo', () => {
     expect(p).toContain('encuentro sin nodo: enc-borde');
   });
 });
+
+describe('alarma del nivel', () => {
+  it('los fallos posibles alcanzan para perder cada pasada', () => {
+    const l = clone();
+    l.maxStrikes = 99;
+    const p = checkLevel(l);
+    expect(p).toContain('la pasada de ataque no se puede perder');
+    expect(p).toContain('la pasada de defensa no se puede perder');
+  });
+  it('el máximo es un entero entre 1 y 10 y vale 3 por defecto', () => {
+    expect(parseLevel(a05).maxStrikes).toBe(3);
+    expect(() => parseLevel({ ...a05, maxStrikes: 0 })).toThrow();
+    expect(() => parseLevel({ ...a05, maxStrikes: 2.5 })).toThrow();
+  });
+});

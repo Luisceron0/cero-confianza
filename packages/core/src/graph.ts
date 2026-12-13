@@ -90,5 +90,18 @@ export function checkLevel(level: Level): string[] {
     if (f.options.filter((o) => !o.correct).length < 2)
       problems.push(`${f.id}: menos de 2 arreglos falsos`);
   }
+
+  // Una pasada que no se puede perder no enseña nada: los fallos tienen que alcanzar para la alarma.
+  const attackMisses = level.encounters
+    .filter((e) => !e.teaching)
+    .reduce((n, e) => n + e.cards.filter((c) => c.effect.kind === 'bounce').length, 0);
+  if (attackMisses < level.maxStrikes) problems.push('la pasada de ataque no se puede perder');
+  if (level.fixes.length > 0) {
+    const defenseMisses = level.fixes.reduce(
+      (n, f) => n + f.options.filter((o) => !o.correct).length,
+      0,
+    );
+    if (defenseMisses < level.maxStrikes) problems.push('la pasada de defensa no se puede perder');
+  }
   return problems;
 }

@@ -106,6 +106,8 @@ export const LevelSchema = z.object({
   playerIs: SHORT,
   avatar: z.enum(AVATARS),
   closing: SHORT,
+  /** Fallos que se toleran en cada pasada antes de perder (la alarma de la partida). */
+  maxStrikes: z.number().int().min(1).max(10).default(3),
   startNodeId: ID,
   finalNodeId: ID,
   nodes: z.array(Node).min(2),

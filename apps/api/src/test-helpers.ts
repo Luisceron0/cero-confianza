@@ -21,13 +21,17 @@ export function makeDeps(
   } as Deps & { store: MemoryStore; clock: { t: number } };
 }
 
-/** Jugador honesto: elige siempre la respuesta correcta (con `mistakes` errores previos por decisión). */
+/** Jugador honesto: elige la correcta; con `mistakes` falla una vez por decisión, hasta ese tope por pasada. */
 export function honestMoves(levelId: string, seed: number, mistakes = 0): Move[] {
   const level = LEVELS[levelId]!;
   const moves: Move[] = [];
   let state = newGame(level, seed);
+  let usedInPass = 0;
+  let lastKind = '';
   while (state.pending) {
     const p = state.pending;
+    if (p.kind !== lastKind) usedInPass = 0;
+    lastKind = p.kind;
     const wrong: string[] = [];
     let right = '';
     if (p.kind === 'card') {
@@ -41,11 +45,37 @@ export function honestMoves(levelId: string, seed: number, mistakes = 0): Move[]
         else wrong.push(o.id);
       }
     }
-    for (const id of [...wrong.slice(0, mistakes), right]) {
+    const slip = usedInPass < mistakes && wrong.length > 0;
+    if (slip) usedInPass++;
+    for (const id of [...(slip ? wrong.slice(0, 1) : []), right]) {
       const m: Move = { kind: p.kind, id };
       moves.push(m);
       state = step(level, state, m).state;
     }
+  }
+  return moves;
+}
+
+/** Jugador que siempre se equivoca: pierde por la alarma y nunca termina la partida. */
+export function losingMoves(levelId: string, seed: number): Move[] {
+  const level = LEVELS[levelId]!;
+  const moves: Move[] = [];
+  let state = newGame(level, seed);
+  while (state.pending) {
+    const p = state.pending;
+    const all =
+      p.kind === 'card'
+        ? level.encounters
+            .find((e) => e.id === p.refId)!
+            .cards.map((c) => ({ id: c.id, wrong: c.effect.kind === 'bounce' }))
+        : level.fixes
+            .find((f) => f.id === p.refId)!
+            .options.map((o) => ({ id: o.id, wrong: !o.correct }));
+    const open = all.filter((o) => !p.disabled.includes(o.id));
+    // Primero las falsas; si el encuentro de enseñanza ya las agotó, la única que queda.
+    const m: Move = { kind: p.kind, id: (open.find((o) => o.wrong) ?? open[0])!.id };
+    moves.push(m);
+    state = step(level, state, m).state;
   }
   return moves;
 }
