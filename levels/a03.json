@@ -80,7 +80,8 @@
             "kind": "breach"
           },
           "motion": "disguise",
-          "spots": ["caja-parecida"]
+          "spots": ["caja-parecida"],
+          "inspect": "Una caja casi igual a la legítima, con una letra distinta."
         },
         {
           "id": "nombre-exacto",
@@ -90,7 +91,8 @@
             "hint": "Con el nombre exacto se instala el paquete verdadero. Tu ventaja es parecerte, no ser igual."
           },
           "motion": "front",
-          "spots": ["caja-legitima"]
+          "spots": ["caja-legitima"],
+          "inspect": "La caja legítima: lleva el nombre exacto del paquete original."
         },
         {
           "id": "pedir-clave",
@@ -99,7 +101,9 @@
             "kind": "bounce",
             "hint": "Tu camino es el gestor de paquetes, no convencer a una persona."
           },
-          "motion": "wait"
+          "motion": "wait",
+          "spots": ["telefono"],
+          "inspect": "Un teléfono para hablar con el desarrollador del paquete."
         }
       ],
       "stage": "estante"
@@ -122,7 +126,8 @@
             "kind": "breach"
           },
           "motion": "through",
-          "spots": ["entrada"]
+          "spots": ["entrada"],
+          "inspect": "La entrada de la cinta: acepta cualquier versión dentro del rango."
         },
         {
           "id": "misma-version",
@@ -132,7 +137,8 @@
             "hint": "Una versión fijada no cambia. Busca el hueco que dejan las versiones flotantes."
           },
           "motion": "wait",
-          "spots": ["cinta"]
+          "spots": ["cinta"],
+          "inspect": "La cinta con la versión que ya estaba fijada."
         },
         {
           "id": "esperar-revision",
@@ -141,7 +147,9 @@
             "kind": "bounce",
             "hint": "Sin lockfile nadie compara qué se instala cada vez, así que no hace falta esperar."
           },
-          "motion": "home"
+          "motion": "home",
+          "spots": ["lupa"],
+          "inspect": "Una lupa para comparar instalaciones. Hace falta que alguien la use."
         }
       ],
       "stage": "cinta"
@@ -164,7 +172,8 @@
             "kind": "breach"
           },
           "motion": "through",
-          "spots": ["silla"]
+          "spots": ["silla"],
+          "inspect": "La silla de quien revisa las dependencias nuevas."
         },
         {
           "id": "cambiar-app",
@@ -174,7 +183,8 @@
             "hint": "Ese código sí lo revisan. Tu ventaja es lo que entra sin revisión."
           },
           "motion": "front",
-          "spots": ["mesa"]
+          "spots": ["mesa"],
+          "inspect": "La mesa donde se revisan los cambios al código propio."
         },
         {
           "id": "evitar-entrar",
@@ -183,7 +193,9 @@
             "kind": "bounce",
             "hint": "Si no entras en el proyecto, no llegas a ninguna parte."
           },
-          "motion": "home"
+          "motion": "home",
+          "spots": ["letrero"],
+          "inspect": "Un cartel de entrada cerrada para dependencias desconocidas."
         }
       ],
       "stage": "revision"
@@ -206,7 +218,8 @@
             "kind": "breach"
           },
           "motion": "merge",
-          "spots": ["tolva"]
+          "spots": ["tolva"],
+          "inspect": "La tolva: por aquí entra el paquete para instalarse."
         },
         {
           "id": "esperar-import",
@@ -215,7 +228,9 @@
             "kind": "bounce",
             "hint": "El daño puede llegar antes: en la instalación, sin que la aplicación se ejecute."
           },
-          "motion": "wait"
+          "motion": "wait",
+          "spots": ["buzon"],
+          "inspect": "El buzón de la aplicación: ahí llega el código cuando alguien lo importa."
         },
         {
           "id": "pedir-permisos",
@@ -225,7 +240,8 @@
             "hint": "No hace falta pedir nada: heredas los permisos de quien instala."
           },
           "motion": "front",
-          "spots": ["botones"]
+          "spots": ["botones"],
+          "inspect": "Botones de permisos del CI. Un paquete no los pulsa."
         }
       ],
       "stage": "maquina"
@@ -248,7 +264,8 @@
             "kind": "breach"
           },
           "motion": "grab",
-          "spots": ["llave"]
+          "spots": ["llave"],
+          "inspect": "La llave del build: vive en el entorno mientras corre el CI."
         },
         {
           "id": "buscar-en-codigo",
@@ -257,7 +274,9 @@
             "kind": "bounce",
             "hint": "Aquí el secreto no está en el código: está disponible en el entorno del build."
           },
-          "motion": "home"
+          "motion": "home",
+          "spots": ["papeles"],
+          "inspect": "Hojas con el código fuente del proyecto."
         },
         {
           "id": "apagar-ci",
@@ -267,7 +286,8 @@
             "hint": "Apagarlo detiene el build contigo dentro. Tu camino es usar lo que el build tiene a mano."
           },
           "motion": "shrink",
-          "spots": ["interruptor"]
+          "spots": ["interruptor"],
+          "inspect": "El interruptor general del CI: apagarlo no entrega el token."
         }
       ],
       "stage": "llave"

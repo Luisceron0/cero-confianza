@@ -268,6 +268,11 @@ const DRAW: Record<StageId, Draw> = {
     b.lineStyle(4, FOCUS).strokeRoundedRect(-20, -84, 44, 44, 4);
     box(g, 0xc99c5f, 44, -84, 44, 44, 4);
     box(g, 0xe8c48e, 61, -84, 10, 44, 0);
+    // Teléfono con el desarrollador: una persona, y tú eres un dato.
+    box(b, INK, 140, -46, 80, 46, 8);
+    box(b, STEEL, 146, -66, 68, 18, 8);
+    disc(b, WHITE, 166, -24, 6);
+    disc(b, WHITE, 194, -24, 6);
     return { open: { y: 0 } };
   },
   // Banda transportadora que acepta lo que le pongan.
@@ -278,6 +283,10 @@ const DRAW: Record<StageId, Draw> = {
     box(b, INK, 84, -22, 12, 22, 0);
     b.lineStyle(12, STEEL).strokeRoundedRect(-42, -168, 84, 126, 12);
     for (let x = -32; x <= 26; x += 14) box(g, TEAL, x, -160, 10, 82, 4);
+    // Lupa para comparar cada instalación: solo sirve si alguien la usa.
+    box(b, INK, 191, -59, 8, 59, 0);
+    b.lineStyle(8, INK).strokeCircle(195, -85, 26);
+    line(b, INK, 8, 213, -67, 230, -50);
     return { open: { y: -44 } };
   },
   // Mesa de revisión con la silla vacía.
@@ -291,6 +300,11 @@ const DRAW: Record<StageId, Draw> = {
     box(b, TEAL, -112, -112, 12, 112, 3);
     box(b, TEAL, -112, -54, 52, 12, 3);
     box(b, TEAL, -70, -46, 10, 46, 0);
+    // Cartel de entrada cerrada: evitar entrar no lleva a ninguna parte.
+    box(b, INK, -204, -100, 8, 100, 0);
+    disc(b, INK, -200, -112, 28);
+    disc(b, WHITE, -200, -112, 22);
+    box(b, INK, -216, -117, 32, 10, 2);
     return {};
   },
   // Máquina de instalar: lo que entra se ejecuta.
@@ -304,6 +318,11 @@ const DRAW: Record<StageId, Draw> = {
     disc(b, WHITE, 50, -116, 9);
     disc(b, WHITE, 76, -116, 9);
     box(g, TEAL, 36, -58, 46, 58, 3);
+    // Buzón de la aplicación: el código llega cuando alguien lo importa.
+    box(b, STEEL, -230, -110, 70, 50, 10);
+    box(b, INK, -206, -60, 8, 60, 0);
+    box(b, INK, -222, -90, 38, 8, 2);
+    line(b, TEAL, 6, -160, -104, -160, -124);
     return { open: { y: -56 } };
   },
   // Tablero con la llave maestra a la vista.
@@ -317,6 +336,11 @@ const DRAW: Record<StageId, Draw> = {
     line(g, FOCUS, 7, 0, -104, 14, -104);
     line(g, FOCUS, 7, 0, -117, 11, -117);
     box(b, INK, -8, -80, 16, 80, 0);
+    // Hojas de código fuente del proyecto.
+    box(b, WHITE, -200, -60, 64, 60, 3);
+    [0, 1, 2, 3].forEach((i) =>
+      line(b, STEEL, 4, -190, -48 + i * 12, -146 - (i % 2) * 14, -48 + i * 12),
+    );
     // Interruptor general del CI: apagarlo no entrega el token.
     box(b, INK, 104, -150, 60, 70, 6);
     box(b, STEEL, 126, -138, 16, 46, 4);

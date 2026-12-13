@@ -59,18 +59,22 @@ export const SPOT_RECTS: {
   estante: {
     'caja-legitima': { x: -32, y: -96, w: 68, h: 68 },
     'caja-parecida': { x: 36, y: -96, w: 68, h: 68 },
+    telefono: { x: 140, y: -70, w: 80, h: 70 },
   },
   cinta: {
     entrada: { x: -48, y: -174, w: 96, h: 138 },
     cinta: { x: -130, y: -34, w: 260, h: 40 },
+    lupa: { x: 150, y: -120, w: 90, h: 120 },
   },
   revision: {
     silla: { x: -14, y: -160, w: 70, h: 60 },
     mesa: { x: -40, y: -96, w: 150, h: 96 },
+    letrero: { x: -240, y: -140, w: 80, h: 140 },
   },
   maquina: {
     tolva: { x: -80, y: -200, w: 100, h: 60 },
     botones: { x: 32, y: -136, w: 64, h: 44 },
+    buzon: { x: -240, y: -110, w: 80, h: 110 },
   },
   lista: {
     cartel: { x: -112, y: -196, w: 108, h: 136 },
@@ -85,6 +89,7 @@ export const SPOT_RECTS: {
   llave: {
     llave: { x: -34, y: -170, w: 68, h: 76 },
     interruptor: { x: 104, y: -150, w: 60, h: 70 },
+    papeles: { x: -210, y: -70, w: 90, h: 70 },
   },
 };
 
