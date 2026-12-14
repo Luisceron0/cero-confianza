@@ -81,7 +81,7 @@ export class StageView {
     this.lock = scene.add.graphics().setPosition(PROP_X + 22 - sign.width / 2 - 34, ROOM.y + 38);
     drawLock(this.lock, false, INK);
     this.trail = scene.add.graphics();
-    this.prop = makeProp(scene, opts.stage, PROP_X, FLOOR_Y);
+    this.prop = makeProp(scene, opts.stage, PROP_X, FLOOR_Y, true);
     this.shield = scene.add.graphics().setPosition(PROP_X, FLOOR_Y).setVisible(false);
     this.shield
       .fillStyle(TEAL, 0.22)

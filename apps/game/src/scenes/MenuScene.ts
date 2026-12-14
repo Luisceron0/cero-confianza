@@ -18,7 +18,7 @@ import { announce, speak } from '../announce.js';
 import { Hero } from '../stage/hero.js';
 import { openPanel } from '../overlay.js';
 import { loadSettings, motionReduced, nextShake, saveSettings } from '../settings.js';
-import { createChoiceList, fadeIn, footer } from '../ui.js';
+import { actionButton, createChoiceList, fadeIn, footer } from '../ui.js';
 
 const TAGLINE =
   'Eres la vulnerabilidad. Recorre el sistema, cruza sus defensas rotas y después aprende a detenerte.';
@@ -89,14 +89,13 @@ export class MenuScene extends Phaser.Scene {
     announce(speak('Cero Confianza.', TAGLINE, 'Elige un caso.', list.describeFocus(), MENU_HELP));
 
     // Accesibilidad: sacudida 100/50/0 % (tecla S) y "reducir destellos" (tecla F).
-    const prefs = this.add.text(40, 644, '', style(SIZE_SMALL, TEXT));
     const showPrefs = () => {
       const st = loadSettings();
-      prefs.setText(
-        `[S] Sacudida: ${Math.round(st.shake * 100)} %    [F] Reducir destellos: ${st.reduceFlashes ? 'sí' : 'no'}    [A] Cómo está hecho`,
-      );
+      shakeBtn.setText(`[S] Sacudida: ${Math.round(st.shake * 100)} %`);
+      flashBtn.setText(`[F] Reducir destellos: ${st.reduceFlashes ? 'sí' : 'no'}`);
+      flashBtn.setX(shakeBtn.x + shakeBtn.width + 12);
+      aboutBtn.setX(flashBtn.x + flashBtn.width + 12);
     };
-    showPrefs();
     // RF-008: arquitectura propia y cómo aplica lo que enseña (texto; sin datos de la red).
     const openAbout = () =>
       openPanel({
@@ -131,16 +130,26 @@ export class MenuScene extends Phaser.Scene {
         closeLabel: 'Volver',
         onClose: () => undefined,
       });
-    const onPref = (e: KeyboardEvent) => {
+    const toggleShake = () => {
       const st = loadSettings();
-      if (e.key === 's' || e.key === 'S') saveSettings({ ...st, shake: nextShake(st.shake) });
-      else if (e.key === 'f' || e.key === 'F')
-        saveSettings({ ...st, reduceFlashes: !st.reduceFlashes });
-      else if (e.key === 'a' || e.key === 'A') {
-        openAbout();
-        return;
-      } else return;
+      saveSettings({ ...st, shake: nextShake(st.shake) });
       showPrefs();
+    };
+    const toggleFlashes = () => {
+      const st = loadSettings();
+      saveSettings({ ...st, reduceFlashes: !st.reduceFlashes });
+      showPrefs();
+    };
+    const pref = (fn: () => void) => actionButton(this, 40, 638, '', fn, { size: SIZE_SMALL });
+    const shakeBtn = pref(toggleShake);
+    const flashBtn = pref(toggleFlashes);
+    const aboutBtn = pref(openAbout).setText('[A] Cómo está hecho');
+    showPrefs();
+    const onPref = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === 's') toggleShake();
+      else if (k === 'f') toggleFlashes();
+      else if (k === 'a') openAbout();
     };
     this.input.keyboard?.on('keydown', onPref);
     this.events.once('shutdown', () => this.input.keyboard?.off('keydown', onPref));

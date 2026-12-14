@@ -222,6 +222,28 @@ export function createChoiceList(
   };
 }
 
+/**
+ * Acción con su tecla escrita que también se puede tocar: en un teléfono no hay Enter ni Esc.
+ * Devuelve el texto para colocar el siguiente a su lado.
+ */
+export function actionButton(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  label: string,
+  onTap: () => void,
+  opts: { size?: number; primary?: boolean } = {},
+): Phaser.GameObjects.Text {
+  const { size = 22, primary = false } = opts;
+  const t = scene.add
+    .text(x, y, label, style(size, primary ? '#141b34' : TEXT, undefined, 700))
+    .setPadding(16, 9, 16, 9)
+    .setBackgroundColor(primary ? '#ffd166' : '#222c4f')
+    .setInteractive({ useHandCursor: true });
+  t.on('pointerdown', onTap);
+  return t;
+}
+
 /** Pie de ayuda con la tecla que continúa. */
 export function footer(scene: Phaser.Scene, text: string, y = 684) {
   return scene.add.text(40, y, text, style(SIZE_SMALL, MUTED));

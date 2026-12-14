@@ -7,10 +7,23 @@ body {
 html,
 body {
   overflow: hidden; /* el lienzo se ajusta a la ventana: nunca debe haber barras */
+  overscroll-behavior: none; /* sin "tirar para recargar": perdería la partida */
 }
+html {
+  -webkit-tap-highlight-color: transparent; /* cada control ya tiene su propia respuesta al toque */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}
+/* El lienzo mide lo que de verdad se ve: sin la barra del navegador (dvh) ni la muesca (safe area). */
 #game {
-  width: 100vw;
-  height: 100vh;
+  width: calc(100vw - var(--safe-l) - var(--safe-r));
+  height: 100vh; /* navegadores sin dvh */
+  height: calc(100dvh - var(--safe-t) - var(--safe-b));
+  margin: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
 }
 /* Aviso solo en pantallas estrechas en vertical: el lienzo se ve pequeño. No tapa el juego. */
 .rotate-hint {
@@ -25,7 +38,7 @@ body {
     right: 0;
     z-index: 5;
     margin: 0;
-    padding: 10px 14px;
+    padding: calc(10px + var(--safe-t)) 14px 10px;
     background: #ffd166;
     color: #141b34;
     font:
@@ -50,6 +63,10 @@ body {
   border: 0;
 }
 #game canvas {
+  touch-action: manipulation; /* toque inmediato, sin desactivar el zoom con dos dedos */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   display: block; /* inline deja un hueco de la línea base: 4 px de más y barra de desplazamiento */
 }
 
@@ -57,6 +74,8 @@ body {
 .overlay {
   position: fixed;
   inset: 0;
+  box-sizing: border-box;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -68,7 +87,9 @@ body {
   box-sizing: border-box;
   width: min(880px, 94vw);
   max-height: 92vh;
+  max-height: 92dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 28px 32px;
   background: #222c4f;
   color: #f4f1e8;
@@ -85,6 +106,7 @@ body {
 .docked .dialog {
   width: min(1240px, 97vw);
   max-height: 88vh;
+  max-height: 88dvh;
   margin-bottom: 1.5vh;
   padding: 18px 28px;
   line-height: 1.4;
@@ -145,6 +167,15 @@ body {
 }
 .dialog button {
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dialog button:active {
+  transform: scale(0.97);
+}
+.dialog a {
+  touch-action: manipulation;
 }
 .dialog button.primary {
   background: #ffd166;
@@ -159,8 +190,11 @@ body {
   outline: 4px solid #ffd166;
   outline-offset: 3px;
 }
-.dialog button:hover {
-  border-color: #ffffff;
+/* Solo con ratón: en táctil el hover se queda pegado después del toque. */
+@media (hover: hover) and (pointer: fine) {
+  .dialog button:hover {
+    border-color: #ffffff;
+  }
 }
 .dialog textarea {
   width: 100%;

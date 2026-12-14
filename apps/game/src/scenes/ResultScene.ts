@@ -19,7 +19,7 @@ import {
 } from '../theme.js';
 import { Hero } from '../stage/hero.js';
 import { makeProp, makeVault } from '../stage/props.js';
-import { fadeIn, footer } from '../ui.js';
+import { actionButton, fadeIn } from '../ui.js';
 import { scoreOf } from '@cero-confianza/core';
 
 export class ResultScene extends Phaser.Scene {
@@ -57,8 +57,6 @@ export class ResultScene extends Phaser.Scene {
       style(SIZE_BODY, TEXT),
     );
     this.add.text(40, 424, s.level.closing, style(32, TEXT, W - 80, 500));
-    this.add.text(40, 590, 'Enter: jugar de nuevo', style(26, ACCENT, undefined, 700));
-    footer(this, 'Esc: volver a los casos.');
     announce(
       speak(
         'Sistema asegurado.',
@@ -89,15 +87,22 @@ export class ResultScene extends Phaser.Scene {
         },
       });
     };
-    if (token) {
-      this.add.text(420, 590, 'R: enviar al ranking', style(26, ACCENT, undefined, 700));
-    }
+    const toMenu = () => {
+      if (!busy) this.scene.start('menu');
+    };
+    let x = 40;
+    const button = (label: string, fn: () => void, primary = false) => {
+      x += actionButton(this, x, 610, label, fn, { size: 26, primary }).width + 16;
+    };
+    button('Enter: jugar de nuevo', again, true);
+    if (token) button('R: enviar al ranking', showRanking);
+    button('Esc: volver a los casos', toMenu);
     this.time.delayedCall(150, () => {
       const onKey = (e: KeyboardEvent) => {
         if (e.repeat) return;
         if (e.key === 'Enter' || e.key === ' ') again();
         else if (e.key === 'r' || e.key === 'R') showRanking();
-        else if (e.key === 'Escape' && !busy) this.scene.start('menu');
+        else if (e.key === 'Escape') toMenu();
       };
       this.input.keyboard?.on('keydown', onKey);
       this.events.once('shutdown', () => this.input.keyboard?.off('keydown', onKey));

@@ -20,6 +20,7 @@ export class EncounterScene extends Phaser.Scene {
   private bubble: { index: number; button: Phaser.GameObjects.Text } | null = null;
   /** Pregunta mostrada antes de examinar un objeto, para restaurarla al cerrar la pista. */
   private question = '';
+  private listY = 480;
 
   constructor() {
     super('encounter');
@@ -80,6 +81,7 @@ export class EncounterScene extends Phaser.Scene {
     // La pregunta nunca pisa las tarjetas: si es larga, baja el cuerpo (hasta 20 px) y las tarjetas se corren.
     for (let size = SIZE_BODY; narration.height > 72 && size > 20;) narration.setFontSize(--size);
     const listY = Math.max(480, narration.y + narration.height + 12);
+    this.listY = listY;
     // Objetos clicables del escenario: elegir con un clic es elegir la carta (solo ataque).
     const spotsOf = (i: number): readonly string[] =>
       enc?.cards.find((c) => c.id === p.order[i])?.spots ?? [];
@@ -132,7 +134,7 @@ export class EncounterScene extends Phaser.Scene {
         } else this.list?.disable(i);
         feedback(this, enc ? 'fail' : 'small', W / 2, 600);
         const prefix = enc ? 'Pista' : 'Ese arreglo no la detiene';
-        narration.setColor(BAD).setText(`${prefix}: ${out.text}`);
+        this.narrate(`${prefix}: ${out.text}`, BAD);
         announce(speak(`${prefix}: ${out.text}`, this.list?.describeFocus() ?? ''));
         if (lost) {
           stage.perform(motion ?? 'slip', () =>
@@ -206,10 +208,15 @@ export class EncounterScene extends Phaser.Scene {
     this.bubble.button.destroy();
     this.bubble = null;
     // Se devuelve la pregunta con su ancho completo: la pista no deja restos.
-    this.narration
-      ?.setColor(TEXT)
-      .setWordWrapWidth(W - 80)
-      .setText(this.question);
+    this.narrate(this.question, TEXT);
+  }
+
+  /** Escribe en la línea entre el escenario y las tarjetas; si el texto es largo, baja hasta 18 px. */
+  private narrate(text: string, color: string, width = W - 80) {
+    const t = this.narration;
+    if (!t) return;
+    t.setFontSize(SIZE_BODY).setColor(color).setWordWrapWidth(width).setText(text);
+    for (let size = SIZE_BODY; t.y + t.height > this.listY - 6 && size > 18;) t.setFontSize(--size);
   }
 
   /**
@@ -224,10 +231,7 @@ export class EncounterScene extends Phaser.Scene {
       .setBackgroundColor('#ffd166')
       .setInteractive({ useHandCursor: true });
     btn.on('pointerdown', onTry);
-    this.narration
-      ?.setColor(ACCENT)
-      .setWordWrapWidth(W - 80 - btn.width - 24)
-      .setText(`Examinas: ${clue}`);
+    this.narrate(`Examinas: ${clue}`, ACCENT, W - 80 - btn.width - 24);
     this.bubble = { index, button: btn };
   }
 

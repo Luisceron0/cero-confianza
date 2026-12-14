@@ -20,8 +20,8 @@ const settle = (ms = 350) => page.waitForTimeout(ms);
 await page.goto(url);
 await page.waitForFunction(() => window.game?.isRunning, null, { timeout: 15000 });
 await settle();
-const LEVEL = process.env.LEVEL ?? '1'; // 1 = A05, 2 = A01, 3 = A03
-const LEVEL_ID = { 1: 'a05', 2: 'a01', 3: 'a03' }[LEVEL];
+const LEVEL = process.env.LEVEL ?? '1'; // orden del menú
+const LEVEL_ID = { 1: 'a05', 2: 'a01', 3: 'a03', 4: 'a02', 5: 'a07' }[LEVEL];
 await page.keyboard.press(LEVEL);
 await page.waitForFunction(() => window.game.scene.isActive('map'), null, { timeout: 8000 });
 await settle();
@@ -96,7 +96,18 @@ results.localScore = localScore;
 
 // Ranking: alias inválido -> rechazo; alias válido -> puntaje del servidor y posición.
 await settle(400);
-await page.keyboard.press('r');
+// Con un clic en su botón (en un teléfono no hay tecla R); el campo debe quedar con el foco.
+const at = await page.evaluate(() => {
+  const t = window.game.scene
+    .getScenes(true)[0]
+    .children.list.find((o) => o.text?.startsWith('R: enviar'));
+  const b = t.getBounds();
+  const c = window.game.canvas.getBoundingClientRect();
+  return { x: c.left + (b.centerX / 1280) * c.width, y: c.top + (b.centerY / 720) * c.height };
+});
+await page.mouse.click(at.x, at.y);
+await settle(200);
+results.aliasFocused = await page.evaluate(() => document.activeElement?.id === 'alias-input');
 await page.screenshot({ path: `${outDir}/after-r.png` });
 results.sceneAfterR = await scene();
 await page.waitForSelector('#alias-input', { timeout: 4000 }).catch(() => {
@@ -148,6 +159,7 @@ results.expected400 = errors.length - unexpected.length;
 const ok =
   results.reachedResult &&
   results.tutorBlocked &&
+  results.aliasFocused &&
   results.invalidAliasRejected &&
   results.serverScoreMatchesLocal &&
   results.xss.childElements === 0 &&
