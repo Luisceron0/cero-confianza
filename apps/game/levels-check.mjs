@@ -99,21 +99,21 @@ async function inspectThenTry(p, card, where) {
     const sc = window.game.scene.getScenes(true)[0];
     const bub = sc.bubble;
     if (!bub) return null;
-    const [, text, btn] = bub.parts;
-    const r = btn.getBounds();
+    const r = bub.button.getBounds();
     const c = window.game.canvas.getBoundingClientRect();
     return {
-      text: text.text,
+      text: sc.narration.text,
       x: c.left + ((r.x + r.width / 2) / 1280) * c.width,
       y: c.top + ((r.y + r.height / 2) / 720) * c.height,
-      size: parseInt(text.style.fontSize, 10),
+      size: parseInt(sc.narration.style.fontSize, 10),
     };
   });
   if (!b) {
     problems.push(`${where}: el clic no abrió el globo de pista`);
     return;
   }
-  if (b.text !== card.inspect) problems.push(`${where}: pista distinta de la del nivel`);
+  if (b.text !== `Examinas: ${card.inspect}`)
+    problems.push(`${where}: pista distinta de la del nivel`);
   if (b.size < 18) problems.push(`${where}: pista de ${b.size}px`);
   const h = await hud(p);
   await p.waitForTimeout(250);

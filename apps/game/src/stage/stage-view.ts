@@ -7,6 +7,7 @@ import {
   FLOOR,
   FLOOR_FIXED,
   FOCUS,
+  fitWidth,
   INK,
   INK_TEXT,
   SIZE_BODY,
@@ -61,17 +62,22 @@ export class StageView {
     this.paintRoom(false);
     this.door = scene.add.graphics();
     this.paintDoor(false);
-    scene.add
-      .text(
-        ROOM.x + ROOM.w - 20,
-        ROOM.y + 25,
-        `Sigue: ${opts.nextName}`,
-        style(SIZE_SMALL, INK_TEXT),
-      )
-      .setOrigin(1, 0);
+    fitWidth(
+      scene.add
+        .text(
+          ROOM.x + ROOM.w - 20,
+          ROOM.y + 25,
+          `Sigue: ${opts.nextName}`,
+          style(SIZE_SMALL, INK_TEXT),
+        )
+        .setOrigin(1, 0),
+      300,
+    );
     const sign = scene.add
       .text(PROP_X + 22, ROOM.y + 36, opts.defenseName, style(SIZE_BODY, INK_TEXT, undefined, 700))
       .setOrigin(0.5);
+    // Entre el candado y el "Sigue:" de la derecha caben unos 440 px.
+    fitWidth(sign, 440);
     this.lock = scene.add.graphics().setPosition(PROP_X + 22 - sign.width / 2 - 34, ROOM.y + 38);
     drawLock(this.lock, false, INK);
     this.trail = scene.add.graphics();

@@ -64,3 +64,23 @@ export function setupCamera(scene: Phaser.Scene): void {
     .setZoom(RENDER)
     .centerOn(W / 2, H / 2);
 }
+
+/**
+ * Ajusta un texto a un ancho máximo sin salirse del mínimo legible (18 px): primero reduce el cuerpo y, si
+ * aún no cabe (otra tipografía, nombres largos), lo corta con puntos suspensivos. Devuelve el mismo texto.
+ */
+export function fitWidth(
+  t: Phaser.GameObjects.Text,
+  maxWidth: number,
+  full: string = t.text,
+  minSize = 18,
+): Phaser.GameObjects.Text {
+  let size = parseInt(String(t.style.fontSize), 10);
+  t.setText(full);
+  while (t.width > maxWidth && size > minSize) t.setFontSize(--size);
+  if (t.width > maxWidth) {
+    let n = full.length;
+    while (n > 1 && t.width > maxWidth) t.setText(`${full.slice(0, --n).trimEnd()}…`);
+  }
+  return t;
+}

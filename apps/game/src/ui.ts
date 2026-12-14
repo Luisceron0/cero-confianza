@@ -11,6 +11,7 @@ import {
   PANEL_OFF,
   SIZE_BODY,
   SIZE_SMALL,
+  fitWidth,
   style,
   TEXT,
 } from './theme.js';
@@ -27,6 +28,8 @@ export interface ChoiceArea {
   cols: number;
   /** Espacio libre arriba de cada tarjeta para una ilustración. */
   artHeight?: number;
+  /** Borde inferior permitido: si las tarjetas no caben, el texto baja hasta 18 px. */
+  maxBottom?: number;
   onFocus?: (index: number) => void;
 }
 
@@ -79,6 +82,28 @@ export function createChoiceList(
     const h = t.height;
     return { t: t.setText(item.label), h };
   });
+  // Si las tarjetas no caben (textos largos u otra tipografía), el cuerpo baja hasta el mínimo legible.
+  const measure = () =>
+    made.forEach((m, i) => {
+      const label = items[i]?.label ?? '';
+      m.h = m.t.setText(artH ? label : OFF + label).height;
+      m.t.setText(label);
+    });
+  const rowsBottom = () => {
+    let total = area.y;
+    for (let row = 0; row * cols < items.length; row++)
+      total +=
+        Math.max(...made.slice(row * cols, row * cols + cols).map((c) => c.h)) +
+        PAD * 2 +
+        artH +
+        GAP;
+    return total - GAP;
+  };
+  for (let size = 20; size > 18 && area.maxBottom && rowsBottom() > area.maxBottom;) {
+    size--;
+    made.forEach((m) => m.t.setFontSize(size));
+    measure();
+  }
   let y = area.y;
   for (let row = 0; row * cols < items.length; row++) {
     const cells = made.slice(row * cols, row * cols + cols);
@@ -208,7 +233,7 @@ export function footer(scene: Phaser.Scene, text: string, y = 684) {
  * instante tras cada jugada.
  */
 export function header(scene: Phaser.Scene, left: string): () => void {
-  scene.add.text(40, 16, left, style(SIZE_BODY, TEXT, undefined, 700));
+  const title = scene.add.text(40, 16, left, style(SIZE_BODY, TEXT, undefined, 700));
   const right = scene.add.text(1240, 16, '', style(SIZE_BODY, ACCENT)).setOrigin(1, 0);
   const refresh = () => {
     const { state, level } = getSession();
@@ -218,6 +243,8 @@ export function header(scene: Phaser.Scene, left: string): () => void {
       .setText(
         `Alarma: ${state.strikes} de ${level.maxStrikes}   Puntaje: ${currentScore()}   Errores: ${state.errors}`,
       );
+    // El título cede el espacio que ocupa el marcador: nunca se pisan, ni con nombres largos.
+    fitWidth(title, 1240 - right.width - 40 - 24 - 40, left);
   };
   refresh();
   return refresh;

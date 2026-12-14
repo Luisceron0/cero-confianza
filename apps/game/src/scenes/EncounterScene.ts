@@ -1,18 +1,6 @@
 import Phaser from 'phaser';
 import { choose, getSession } from '../session.js';
-import {
-  ACCENT,
-  BAD,
-  FOCUS,
-  GOOD,
-  INK_TEXT,
-  PANEL,
-  SIZE_BODY,
-  style,
-  setupCamera,
-  TEXT,
-  W,
-} from '../theme.js';
+import { ACCENT, BAD, GOOD, INK_TEXT, SIZE_BODY, style, setupCamera, TEXT, W } from '../theme.js';
 import { announce, speak } from '../announce.js';
 import { apiEnabled, ask } from '../api.js';
 import { audioUrlFor } from '../audio.js';
@@ -29,7 +17,9 @@ export class EncounterScene extends Phaser.Scene {
   private narration: Phaser.GameObjects.Text | null = null;
   private stage: StageView | null = null;
   /** Globo de pista abierto sobre un objeto del escenario (carta examinada). */
-  private bubble: { index: number; parts: Phaser.GameObjects.GameObject[] } | null = null;
+  private bubble: { index: number; button: Phaser.GameObjects.Text } | null = null;
+  /** Pregunta mostrada antes de examinar un objeto, para restaurarla al cerrar la pista. */
+  private question = '';
 
   constructor() {
     super('encounter');
@@ -41,6 +31,7 @@ export class EncounterScene extends Phaser.Scene {
     this.narration = null;
     this.stage = null;
     this.bubble = null;
+    this.question = '';
   }
 
   create() {
@@ -85,6 +76,10 @@ export class EncounterScene extends Phaser.Scene {
     }
     const narration = this.add.text(40, 404, question, style(SIZE_BODY, TEXT, W - 80));
     this.narration = narration;
+    this.question = question;
+    // La pregunta nunca pisa las tarjetas: si es larga, baja el cuerpo (hasta 20 px) y las tarjetas se corren.
+    for (let size = SIZE_BODY; narration.height > 72 && size > 20;) narration.setFontSize(--size);
+    const listY = Math.max(480, narration.y + narration.height + 12);
     // Objetos clicables del escenario: elegir con un clic es elegir la carta (solo ataque).
     const spotsOf = (i: number): readonly string[] =>
       enc?.cards.find((c) => c.id === p.order[i])?.spots ?? [];
@@ -108,7 +103,8 @@ export class EncounterScene extends Phaser.Scene {
     };
     const area = {
       x: 40,
-      y: 480,
+      y: listY,
+      maxBottom: 676,
       width: W - 80,
       cols: items.length === 3 ? 3 : 2,
       onFocus: (i: number) => {
@@ -170,20 +166,18 @@ export class EncounterScene extends Phaser.Scene {
       });
     });
     // Examinar no cuesta nada: enfoca la carta, muestra la pista y ofrece probar ahí.
-    const inspect = (i: number, at: { x: number; y: number; w: number; h: number }) => {
+    const inspect = (i: number) => {
       const clue = inspectOf(i);
       if (!clue || !this.list) return;
       this.hideBubble();
       this.list.focusItem(i);
-      this.showBubble(i, clue, at, () => this.list?.pick(i));
+      this.showBubble(i, clue, () => this.list?.pick(i));
       announce(speak(clue, 'Pulsa Enter o el botón Probar aquí para intentarlo.'));
     };
     this.input.keyboard?.on('keydown-I', (e: KeyboardEvent) => {
       if (e.repeat || !this.list) return;
       const i = this.list.focused();
-      const first = spotsOf(i)[0];
-      const at = first ? stage.spotBounds(first) : undefined;
-      if (at) inspect(i, at);
+      inspect(i);
     });
     this.events.once('shutdown', () => this.input.keyboard?.off('keydown-I'));
     items.forEach((_, i) =>
@@ -193,10 +187,10 @@ export class EncounterScene extends Phaser.Scene {
         const z = this.add
           .zone(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h)
           .setInteractive({ useHandCursor: true });
-        // Con un globo abierto, pasar el ratón por otros objetos no cambia el foco: así se llega al botón.
+        // Con una pista abierta, cruzar otros objetos hacia el botón no cambia el foco ni la cierra.
         z.on('pointerover', () => !this.bubble && this.list?.focusItem(i));
         z.on('pointerdown', () => {
-          if (inspectOf(i)) inspect(i, b);
+          if (inspectOf(i)) inspect(i);
           else this.list?.pick(i);
         });
         zones[i]?.push(z);
@@ -208,47 +202,33 @@ export class EncounterScene extends Phaser.Scene {
   }
 
   private hideBubble() {
-    this.bubble?.parts.forEach((o) => o.destroy());
+    if (!this.bubble) return;
+    this.bubble.button.destroy();
     this.bubble = null;
+    // Se devuelve la pregunta con su ancho completo: la pista no deja restos.
+    this.narration
+      ?.setColor(TEXT)
+      .setWordWrapWidth(W - 80)
+      .setText(this.question);
   }
 
-  private showBubble(
-    index: number,
-    clue: string,
-    at: { x: number; y: number; w: number; h: number },
-    onTry: () => void,
-  ) {
-    const WRAP = 300;
-    const text = this.add
-      .text(0, 0, clue, style(20, TEXT, WRAP))
-      .setOrigin(0, 0)
-      .setDepth(60);
+  /**
+   * La pista ocupa la línea de la pregunta, fuera del escenario: así nunca tapa los objetos que aún se
+   * pueden examinar. El botón queda a la derecha.
+   */
+  private showBubble(index: number, clue: string, onTry: () => void) {
     const btn = this.add
-      .text(0, 0, 'Probar aquí (Enter)', style(20, INK_TEXT, undefined, 700))
-      .setOrigin(0.5, 0)
+      .text(W - 40, 404, 'Probar aquí (Enter)', style(20, INK_TEXT, undefined, 700))
+      .setOrigin(1, 0)
       .setPadding(14, 6, 14, 6)
       .setBackgroundColor('#ffd166')
-      .setDepth(62)
       .setInteractive({ useHandCursor: true });
-    const w = Math.max(WRAP, btn.width) + 24;
-    const h = text.height + btn.height + 36;
-    // Sobre el objeto si cabe bajo la cabecera; si no, a su derecha o a su izquierda, sin taparlo.
-    let left = Phaser.Math.Clamp(at.x + at.w / 2 - w / 2, 50, W - w - 50);
-    let top = at.y - h - 10;
-    if (top < 96) {
-      top = Phaser.Math.Clamp(at.y, 96, 384 - h);
-      left = at.x + at.w + 12 + w <= W - 50 ? at.x + at.w + 12 : Math.max(50, at.x - w - 12);
-    }
-    const cx = left + w / 2;
-    const box = this.add
-      .rectangle(left, top, w, h, PANEL)
-      .setOrigin(0, 0)
-      .setStrokeStyle(3, FOCUS)
-      .setDepth(59);
-    text.setPosition(left + 12, top + 12);
-    btn.setPosition(cx, top + 24 + text.height);
     btn.on('pointerdown', onTry);
-    this.bubble = { index, parts: [box, text, btn] };
+    this.narration
+      ?.setColor(ACCENT)
+      .setWordWrapWidth(W - 80 - btn.width - 24)
+      .setText(`Examinas: ${clue}`);
+    this.bubble = { index, button: btn };
   }
 
   private resolve(

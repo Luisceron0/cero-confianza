@@ -41,6 +41,7 @@ if (!dryRun) {
           VoiceId: VOICE as never,
           OutputFormat: 'mp3',
           Text: text,
+          TextType: text.startsWith('<speak>') ? 'ssml' : 'text',
         }),
       );
       if (!out.AudioStream) throw new Error('Polly no devolvió audio');
