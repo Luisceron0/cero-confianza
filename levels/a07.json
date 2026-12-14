@@ -1,0 +1,336 @@
+{
+  "id": "a07",
+  "owaspCategory": "A07:2025 Fallas de autenticación",
+  "title": "La lista de claves filtradas",
+  "playerIs": "Eres una petición de inicio de sesión con una lista de contraseñas filtradas en otras brechas. Quieres entrar como otra persona.",
+  "avatar": "dato",
+  "closing": "Entraste porque nadie limitó los intentos, se aceptaban claves débiles, la recuperación se podía adivinar y la sesión no caducaba. Limita intentos, exige un segundo factor y cierra las sesiones en el servidor.",
+  "startNodeId": "inicio",
+  "finalNodeId": "cuenta",
+  "nodes": [
+    {
+      "id": "inicio",
+      "name": "Inicio de sesión",
+      "encounterId": "enc-intentos"
+    },
+    {
+      "id": "claves",
+      "name": "Contraseñas",
+      "encounterId": "enc-claves"
+    },
+    {
+      "id": "recuperacion",
+      "name": "Recuperación de cuenta",
+      "encounterId": "enc-recuperacion"
+    },
+    {
+      "id": "segundo-factor",
+      "name": "Segundo factor",
+      "encounterId": "enc-mfa"
+    },
+    {
+      "id": "sesion",
+      "name": "Sesión",
+      "encounterId": "enc-sesion",
+      "fixId": "fix-autenticacion"
+    },
+    {
+      "id": "cuenta",
+      "name": "Cuenta de otra persona"
+    }
+  ],
+  "edges": [
+    {
+      "from": "inicio",
+      "to": "claves"
+    },
+    {
+      "from": "claves",
+      "to": "recuperacion"
+    },
+    {
+      "from": "recuperacion",
+      "to": "segundo-factor"
+    },
+    {
+      "from": "segundo-factor",
+      "to": "sesion"
+    },
+    {
+      "from": "sesion",
+      "to": "cuenta"
+    }
+  ],
+  "encounters": [
+    {
+      "id": "enc-intentos",
+      "defenseName": "Inicio de sesión sin límite de intentos",
+      "stage": "login",
+      "weakness": "El sistema acepta intentos ilimitados de contraseña.",
+      "whyFailed": "Quien ataca puede probar combinaciones filtradas de otras brechas durante horas, porque nada lo frena ni avisa. Mucha gente reutiliza la misma clave.",
+      "howItWorks": "Limita y retrasa los intentos fallidos y avisa a la persona dueña de la cuenta. Combina varias defensas: la mejor contra estos ataques es el segundo factor.",
+      "source": {
+        "label": "OWASP Credential Stuffing Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html"
+      },
+      "cards": [
+        {
+          "id": "probar-filtradas",
+          "label": "Probar muchas combinaciones de usuario y clave filtradas en otras brechas",
+          "effect": {
+            "kind": "breach"
+          },
+          "motion": "through",
+          "spots": ["teclado"],
+          "inspect": "Un teclado que acepta intentos sin parar."
+        },
+        {
+          "id": "un-intento",
+          "label": "Probar una sola combinación y rendirte si falla",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Un solo intento casi nunca acierta. Lo que falla en esta defensa es que nadie limita los intentos, y eso se aprovecha con muchos."
+          },
+          "motion": "home",
+          "spots": ["puesto"],
+          "inspect": "El puesto de identificación: comprueba un intento cada vez."
+        },
+        {
+          "id": "pedir-la-clave",
+          "label": "Pedirle al sistema que te diga cuál es la clave",
+          "effect": {
+            "kind": "bounce",
+            "hint": "El sistema no entrega claves. Tu ventaja es insistir, no preguntar."
+          },
+          "motion": "front",
+          "spots": ["barrera"],
+          "inspect": "La barrera de entrada: sigue cerrada para quien no acierta."
+        }
+      ]
+    },
+    {
+      "id": "enc-claves",
+      "defenseName": "Contraseñas débiles permitidas",
+      "stage": "candado",
+      "weakness": "El registro acepta contraseñas cortas y muy comunes.",
+      "whyFailed": "Las claves más comunes están en todas las listas. Aceptarlas hace que una cuenta caiga en pocos intentos, aunque se limite la velocidad.",
+      "howItWorks": "Exige una longitud mínima y rechaza las claves comunes o ya filtradas. Permite frases largas en lugar de reglas rebuscadas de símbolos.",
+      "source": {
+        "label": "OWASP Authentication Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html"
+      },
+      "cards": [
+        {
+          "id": "claves-comunes",
+          "label": "Probar primero las contraseñas más comunes",
+          "effect": {
+            "kind": "breach"
+          },
+          "motion": "disguise",
+          "spots": ["ruedas"],
+          "inspect": "Un candado con una combinación muy fácil de probar."
+        },
+        {
+          "id": "clave-unica",
+          "label": "Probar una clave larga, única y aleatoria",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Una clave larga y aleatoria no está en ninguna lista. Aquí te sirve lo que mucha gente elige."
+          },
+          "motion": "shrink",
+          "spots": ["cadena"],
+          "inspect": "Una cadena larga: demasiadas combinaciones para probarlas todas."
+        },
+        {
+          "id": "clave-vacia",
+          "label": "Enviar la contraseña vacía",
+          "effect": {
+            "kind": "bounce",
+            "hint": "El sistema sí exige algo escrito. Tu ventaja es que acepta claves flojas, no que no pida ninguna."
+          },
+          "motion": "front",
+          "spots": ["ranura"],
+          "inspect": "Una ranura vacía: aquí no entra nada."
+        }
+      ]
+    },
+    {
+      "id": "enc-recuperacion",
+      "defenseName": "Recuperación con pregunta secreta",
+      "stage": "formulario",
+      "weakness": "La cuenta se recupera respondiendo una pregunta secreta.",
+      "whyFailed": "Las respuestas suelen estar en redes sociales o se adivinan. Una pregunta secreta no debería ser el único mecanismo para restablecer una clave.",
+      "howItWorks": "Envía un enlace de un solo uso a un medio que ya controla la persona, con la misma respuesta si la cuenta existe o no, y sin revelar datos de la cuenta.",
+      "source": {
+        "label": "OWASP Forgot Password Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html"
+      },
+      "cards": [
+        {
+          "id": "responder-pregunta",
+          "label": "Responder la pregunta secreta con datos que salen de sus redes sociales",
+          "effect": {
+            "kind": "breach"
+          },
+          "motion": "around",
+          "spots": ["formulario"],
+          "inspect": "El formulario de recuperación: pregunta algo que muchos publican."
+        },
+        {
+          "id": "pedir-sin-saber",
+          "label": "Pedir el restablecimiento sin saber nada de la persona",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Sin datos de la persona la recuperación no avanza. Tu ventaja es que la pregunta se puede responder desde fuera."
+          },
+          "motion": "wait",
+          "spots": ["puerta"],
+          "inspect": "Una puerta que solo abre a quien completó la recuperación."
+        },
+        {
+          "id": "convencer-admin",
+          "label": "Pedirle la clave a la persona administradora",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Tú eres una petición, no una persona: no puedes convencer a nadie. Tu camino es el propio formulario."
+          },
+          "motion": "front",
+          "spots": ["administrador"],
+          "inspect": "Una persona administradora. Tú solo eres una petición."
+        }
+      ]
+    },
+    {
+      "id": "enc-mfa",
+      "defenseName": "Solo contraseña, sin segundo factor",
+      "stage": "torniquete",
+      "weakness": "Con la contraseña correcta se entra, sin pedir nada más.",
+      "whyFailed": "Una clave robada o filtrada basta. Sin un segundo factor, quien la tenga entra como si fuera la persona dueña.",
+      "howItWorks": "Exige un segundo factor además de la contraseña, mejor con una aplicación o una llave física que con mensajes de texto, y pídelo también en acciones sensibles.",
+      "source": {
+        "label": "OWASP Multifactor Authentication Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"
+      },
+      "cards": [
+        {
+          "id": "solo-contrasena",
+          "label": "Entrar con la contraseña filtrada, porque no se pide nada más",
+          "effect": {
+            "kind": "breach"
+          },
+          "motion": "through",
+          "spots": ["barrera"],
+          "inspect": "El torniquete: se abre con la contraseña correcta, sin más pasos."
+        },
+        {
+          "id": "adivinar-codigo",
+          "label": "Intentar adivinar el código de un segundo factor",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Aquí no hay segundo factor que adivinar. Lo que falta es justo ese paso."
+          },
+          "motion": "repeat",
+          "spots": ["ranura"],
+          "inspect": "Una ranura para un código extra: este torniquete no la usa."
+        },
+        {
+          "id": "sin-contrasena",
+          "label": "Intentar pasar sin ninguna contraseña",
+          "effect": {
+            "kind": "bounce",
+            "hint": "La contraseña sí se pide, y tú ya la traes. No necesitas evitarla."
+          },
+          "motion": "wait",
+          "spots": ["pantalla"],
+          "inspect": "Una pantalla que pide usuario y contraseña."
+        }
+      ]
+    },
+    {
+      "id": "enc-sesion",
+      "defenseName": "Sesión que no se cierra",
+      "stage": "llave",
+      "weakness": "El identificador de sesión sigue valiendo después de cerrar sesión.",
+      "whyFailed": "Si alguien consigue un identificador viejo, el servidor lo sigue aceptando porque nunca lo invalidó ni caduca. Quien lo tenga entra sin contraseña.",
+      "howItWorks": "Invalida la sesión en el servidor al cerrar sesión, haz que caduque por inactividad y genera identificadores largos y aleatorios.",
+      "source": {
+        "label": "OWASP Session Management Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
+      },
+      "cards": [
+        {
+          "id": "reusar-sesion",
+          "label": "Reusar un identificador de sesión viejo que el servidor sigue aceptando",
+          "effect": {
+            "kind": "breach"
+          },
+          "motion": "ride",
+          "spots": ["llave"],
+          "inspect": "El identificador de una sesión vieja: una llave que debió caducar."
+        },
+        {
+          "id": "adivinar-sesion",
+          "label": "Adivinar un identificador de sesión largo y aleatorio",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Un identificador largo y aleatorio no se adivina. Tu ventaja es reusar uno que ya existe y no caducó."
+          },
+          "motion": "shrink",
+          "spots": ["papeles"],
+          "inspect": "Una pila de identificadores posibles: demasiados para adivinarlos."
+        },
+        {
+          "id": "sesion-caducada",
+          "label": "Usar una sesión que ya caducó correctamente",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Una sesión caducada sí se rechaza. Necesitas una que el servidor aún acepte."
+          },
+          "motion": "home",
+          "spots": ["interruptor"],
+          "inspect": "El botón de cerrar sesión: debería dejar inservible el identificador."
+        }
+      ]
+    }
+  ],
+  "fixes": [
+    {
+      "id": "fix-autenticacion",
+      "source": {
+        "label": "OWASP Authentication Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html"
+      },
+      "options": [
+        {
+          "id": "defensas-en-capas",
+          "label": "Limitar intentos, exigir segundo factor, rechazar claves comunes o filtradas y cerrar la sesión en el servidor al salir",
+          "correct": true,
+          "explanation": "Son defensas en capas: cada una cierra un camino distinto, y el segundo factor protege incluso si la clave se filtró."
+        },
+        {
+          "id": "cambiar-cada-mes",
+          "label": "Obligar a cambiar la contraseña cada pocas semanas",
+          "correct": false,
+          "explanation": "OWASP recomienda evitar los cambios periódicos obligatorios: llevan a claves previsibles. La clave se cambia cuando hay señales de filtración."
+        },
+        {
+          "id": "solo-captcha",
+          "label": "Poner un CAPTCHA como única defensa",
+          "correct": false,
+          "explanation": "Un CAPTCHA no es perfecto. OWASP recomienda defensas en capas, con el segundo factor como la mejor contra estos ataques."
+        },
+        {
+          "id": "bloqueo-permanente",
+          "label": "Bloquear la cuenta para siempre tras unos pocos fallos",
+          "correct": false,
+          "explanation": "Un bloqueo permanente permite dejar fuera a propósito a la persona dueña. Es mejor retrasar los intentos y avisarle."
+        }
+      ],
+      "detail": {
+        "what": "Limitas los intentos, exiges un segundo factor, rechazas claves comunes o filtradas y cierras la sesión en el servidor al salir.",
+        "why": "Cada capa cierra un camino distinto. El segundo factor protege aunque la clave se filtre, y cerrar la sesión en el servidor inutiliza el identificador viejo.",
+        "when": "Ninguna capa basta sola: se combinan. Un segundo factor por mensaje de texto es más débil que una aplicación o una llave física."
+      }
+    }
+  ]
+}

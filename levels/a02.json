@@ -1,0 +1,281 @@
+{
+  "id": "a02",
+  "owaspCategory": "A02:2025 Configuración de seguridad incorrecta",
+  "title": "El servidor que salió de fábrica",
+  "playerIs": "Eres una petición que llega a un servidor recién puesto en marcha. Nadie revisó su configuración y vas a aprovechar lo que quedó como venía.",
+  "avatar": "peticion",
+  "closing": "Nada de esto era un error de código: era configuración. Cambia lo que viene de fábrica, apaga lo que no usas, no cuentes detalles en los errores y revisa la configuración de forma automática.",
+  "startNodeId": "panel",
+  "finalNodeId": "interior",
+  "nodes": [
+    {
+      "id": "panel",
+      "name": "Panel de administración",
+      "encounterId": "enc-panel"
+    },
+    {
+      "id": "depuracion",
+      "name": "Consola de depuración",
+      "encounterId": "enc-depuracion"
+    },
+    {
+      "id": "errores",
+      "name": "Mensajes de error",
+      "encounterId": "enc-errores"
+    },
+    {
+      "id": "almacen",
+      "name": "Almacenamiento de archivos",
+      "encounterId": "enc-almacen",
+      "fixId": "fix-configuracion"
+    },
+    {
+      "id": "interior",
+      "name": "Sistema interno"
+    }
+  ],
+  "edges": [
+    {
+      "from": "panel",
+      "to": "depuracion"
+    },
+    {
+      "from": "depuracion",
+      "to": "errores"
+    },
+    {
+      "from": "errores",
+      "to": "almacen"
+    },
+    {
+      "from": "almacen",
+      "to": "interior"
+    }
+  ],
+  "encounters": [
+    {
+      "id": "enc-panel",
+      "defenseName": "Credenciales de fábrica",
+      "stage": "panel",
+      "weakness": "El panel conserva el usuario y la clave que trae el fabricante.",
+      "whyFailed": "Esos datos están en el manual público del producto. Quien ataca no necesita adivinar nada: solo leer la documentación.",
+      "howItWorks": "Cambia las credenciales de fábrica al instalar, o desactiva esa cuenta. Cada instalación debe empezar con valores propios y únicos.",
+      "source": {
+        "label": "OWASP Top 10:2025 A02, Configuración de seguridad incorrecta",
+        "url": "https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/"
+      },
+      "cards": [
+        {
+          "id": "usar-fabrica",
+          "label": "Entrar con el usuario y la clave de fábrica que publica el manual",
+          "effect": {
+            "kind": "breach"
+          },
+          "motion": "through",
+          "spots": ["pegatina"],
+          "inspect": "Una etiqueta pegada al equipo, con el usuario de origen."
+        },
+        {
+          "id": "clave-aleatoria",
+          "label": "Probar una contraseña larga inventada al azar",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Una clave inventada no es la de fábrica. Tu ventaja está en lo que nadie cambió, no en adivinar."
+          },
+          "motion": "front",
+          "spots": ["teclado"],
+          "inspect": "Un teclado para escribir una contraseña inventada."
+        },
+        {
+          "id": "saltar-login",
+          "label": "Pedir la página de administración sin iniciar sesión",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Sí hay un inicio de sesión que te frena. Lo que falla es lo que protege esa puerta, no que no exista."
+          },
+          "motion": "wait",
+          "spots": ["pantalla"],
+          "inspect": "La pantalla de inicio de sesión del panel de administración."
+        }
+      ]
+    },
+    {
+      "id": "enc-depuracion",
+      "defenseName": "Funciones de desarrollo activas",
+      "stage": "consola",
+      "weakness": "La consola de depuración sigue encendida en producción.",
+      "whyFailed": "Sirve al equipo de desarrollo y deja ver y tocar cosas dentro del servidor. En producción nadie debería poder llegar a ella.",
+      "howItWorks": "Desactiva lo que no usas: consolas de depuración, puertos y páginas de ejemplo. Lo que no existe no se puede atacar.",
+      "source": {
+        "label": "OWASP Top 10:2025 A02, Configuración de seguridad incorrecta",
+        "url": "https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/"
+      },
+      "cards": [
+        {
+          "id": "abrir-consola",
+          "label": "Entrar por la consola de depuración que quedó activa",
+          "effect": {
+            "kind": "breach"
+          },
+          "motion": "around",
+          "spots": ["consola"],
+          "inspect": "Una terminal de depuración, encendida y al alcance de cualquiera."
+        },
+        {
+          "id": "puerto-cerrado",
+          "label": "Insistir en un puerto que está cerrado",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Un puerto cerrado no responde por mucho que insistas. Busca lo que quedó abierto sin necesidad."
+          },
+          "motion": "repeat",
+          "spots": ["puerto"],
+          "inspect": "Un puerto con tapa. Está cerrado."
+        },
+        {
+          "id": "pagina-normal",
+          "label": "Usar la página normal de la aplicación",
+          "effect": {
+            "kind": "bounce",
+            "hint": "La página normal sí tiene sus defensas. Lo que sobra es lo que nadie usa."
+          },
+          "motion": "home",
+          "spots": ["aplicacion"],
+          "inspect": "La aplicación normal, la que usan los clientes."
+        }
+      ]
+    },
+    {
+      "id": "enc-errores",
+      "defenseName": "Mensajes de error detallados",
+      "stage": "cartel",
+      "weakness": "El servidor responde a los errores con toda la traza técnica.",
+      "whyFailed": "La traza muestra versiones, rutas y consultas internas. Cada detalle le ahorra trabajo a quien ataca y le dice por dónde seguir.",
+      "howItWorks": "Muestra a la persona usuaria un mensaje genérico con un identificador, y guarda el detalle completo solo en los registros del servidor.",
+      "source": {
+        "label": "OWASP Error Handling Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html"
+      },
+      "cards": [
+        {
+          "id": "leer-traza",
+          "label": "Provocar un error y leer la traza completa que devuelve el servidor",
+          "effect": {
+            "kind": "breach"
+          },
+          "motion": "grab",
+          "spots": ["error"],
+          "inspect": "Un cartel que muestra el error completo, con rutas y versiones."
+        },
+        {
+          "id": "pedir-registros",
+          "label": "Pedir los registros del servidor directamente",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Los registros no están expuestos: solo el servidor los lee. Lo que sí sale al exterior es el error."
+          },
+          "motion": "shrink",
+          "spots": ["registros"],
+          "inspect": "Un archivador de registros: solo el servidor puede abrirlo."
+        },
+        {
+          "id": "peticion-correcta",
+          "label": "Repetir una petición correcta",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Una petición correcta no produce errores, así que no revela nada."
+          },
+          "motion": "repeat",
+          "spots": ["peticion"],
+          "inspect": "Una petición correcta: responde y no cuenta nada de más."
+        }
+      ]
+    },
+    {
+      "id": "enc-almacen",
+      "defenseName": "Almacenamiento de archivos",
+      "stage": "bodega",
+      "weakness": "El almacenamiento acepta lecturas de cualquier persona.",
+      "whyFailed": "Alguien lo abrió al público para probar y nunca lo cerró. Cualquiera puede ver la lista de archivos y descargarlos sin iniciar sesión.",
+      "howItWorks": "El almacenamiento público es solo para recursos públicos y no sensibles. Bloquea el acceso público y da permisos mínimos a quien lo necesita.",
+      "source": {
+        "label": "OWASP Secure Cloud Architecture Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secure_Cloud_Architecture_Cheat_Sheet.html"
+      },
+      "cards": [
+        {
+          "id": "listar-publico",
+          "label": "Pedir la lista de archivos, porque el almacenamiento quedó abierto al público",
+          "effect": {
+            "kind": "breach"
+          },
+          "motion": "ride",
+          "spots": ["puerta-abierta"],
+          "inspect": "Una puerta abierta de par en par. Nadie pide nada para entrar."
+        },
+        {
+          "id": "pedir-firma",
+          "label": "Pedir una dirección firmada por el servidor",
+          "effect": {
+            "kind": "bounce",
+            "hint": "Una dirección firmada la genera el servidor para quien ya tiene permiso. Aquí no hace falta: la puerta está abierta."
+          },
+          "motion": "wait",
+          "spots": ["sello"],
+          "inspect": "Un sello para firmar direcciones: lo usa el servidor, no tú."
+        },
+        {
+          "id": "buscar-clave",
+          "label": "Buscar la clave de acceso del almacenamiento",
+          "effect": {
+            "kind": "bounce",
+            "hint": "No hace falta ninguna clave: nadie la pide."
+          },
+          "motion": "front",
+          "spots": ["llavero"],
+          "inspect": "Un llavero con las claves de acceso."
+        }
+      ]
+    }
+  ],
+  "fixes": [
+    {
+      "id": "fix-configuracion",
+      "source": {
+        "label": "OWASP Infrastructure as Code Security Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Infrastructure_as_Code_Security_Cheat_Sheet.html"
+      },
+      "options": [
+        {
+          "id": "endurecer-y-revisar",
+          "label": "Cambiar las credenciales de fábrica, apagar lo que no se usa, dar errores genéricos, cerrar el almacenamiento y revisar la configuración de forma automática",
+          "correct": true,
+          "explanation": "Cada ajuste quita un camino, y la revisión automática detecta los desvíos antes que quien ataca."
+        },
+        {
+          "id": "ocultar-ruta",
+          "label": "Mover el panel a una dirección poco común",
+          "correct": false,
+          "explanation": "Una dirección poco común no es un control: se encuentra con escaneos. Lo que sobra hay que apagarlo, no esconderlo."
+        },
+        {
+          "id": "revisar-una-vez",
+          "label": "Configurar bien una vez y no volver a revisar",
+          "correct": false,
+          "explanation": "La configuración se desvía con cada cambio y cada actualización. Hay que revisarla de forma repetible y automática."
+        },
+        {
+          "id": "solo-firewall",
+          "label": "Poner un firewall delante y dejar todo igual detrás",
+          "correct": false,
+          "explanation": "Un firewall es una capa útil, pero no corrige credenciales de fábrica ni errores detallados. No arregla la causa raíz."
+        }
+      ],
+      "detail": {
+        "what": "Cambias las credenciales de fábrica, apagas consolas y puertos que no usas, devuelves errores genéricos, cierras el almacenamiento público y revisas la configuración con herramientas.",
+        "why": "Lo que no está activo no se ataca, y la revisión automática detecta los desvíos antes que quien ataca.",
+        "when": "Aplica en todos los entornos. Ninguna lista es completa: la configuración cambia con cada versión, así que se repite la revisión."
+      }
+    }
+  ]
+}

@@ -307,6 +307,95 @@ const DRAW: Record<StageId, Draw> = {
     box(b, INK, -216, -117, 32, 10, 2);
     return {};
   },
+  // Equipo con su pantalla de administración, un teclado y la etiqueta de fábrica pegada al lado.
+  panel(b) {
+    box(b, INK, -100, -176, 200, 120, 10);
+    box(b, WHITE, -90, -166, 180, 100, 6);
+    box(b, STEEL, -60, -148, 120, 16, 4);
+    box(b, STEEL, -60, -122, 120, 16, 4);
+    box(b, TEAL, -28, -96, 56, 20, 10);
+    box(b, INK, -10, -56, 20, 40, 0);
+    box(b, INK, -40, -18, 80, 18, 6);
+    box(b, INK, -230, -44, 100, 44, 6);
+    [0, 1, 2].forEach((r) =>
+      [0, 1, 2, 3, 4].forEach((c) => box(b, STEEL, -222 + c * 18, -36 + r * 11, 14, 8, 2)),
+    );
+    box(b, FOCUS, 124, -120, 70, 60, 4);
+    line(b, INK, 3, 134, -100, 184, -100);
+    line(b, INK, 3, 134, -84, 170, -84);
+    return { labels: [{ x: 159, y: -112, t: 'admin', size: 18, color: INK_TEXT }] };
+  },
+  // Servidor con una terminal de depuración que quedó encendida, un puerto cerrado y la aplicación normal.
+  consola(b) {
+    box(b, INK, -60, -190, 120, 190, 8);
+    [0, 1, 2, 3].forEach((i) => {
+      box(b, STEEL, -50, -180 + i * 30, 100, 22, 4);
+      disc(b, TEAL, 36, -169 + i * 30, 4);
+    });
+    box(b, INK, 90, -160, 140, 90, 8);
+    box(b, 0x0b1020, 98, -152, 124, 74, 4);
+    box(b, INK, 140, -70, 20, 30, 0);
+    box(b, INK, -150, -110, 70, 50, 8);
+    box(b, STEEL, -136, -98, 42, 26, 4);
+    line(b, CORAL, 5, -128, -94, -102, -76);
+    box(b, INK, -260, -130, 100, 80, 8);
+    box(b, WHITE, -252, -122, 84, 64, 4);
+    box(b, TEAL, -240, -104, 40, 14, 6);
+    return { labels: [{ x: 160, y: -115, t: '>_', size: 30, color: '#9bd0ff' }] };
+  },
+  // Cartel que muestra el error completo; al lado, el archivo de registros y una petición correcta.
+  cartel(b) {
+    box(b, INK, -120, -196, 240, 130, 10);
+    box(b, 0x2b2540, -110, -186, 220, 110, 6);
+    [0, 1, 2, 3].forEach((i) =>
+      line(b, i === 0 ? CORAL : WHITE, 5, -98, -168 + i * 22, 90 - (i % 2) * 40, -168 + i * 22),
+    );
+    box(b, INK, -8, -66, 16, 66, 0);
+    box(b, INK, -250, -100, 80, 100, 4);
+    [0, 1].forEach((i) => box(b, STEEL, -242, -92 + i * 46, 64, 38, 3));
+    box(b, WHITE, 150, -110, 70, 90, 4);
+    line(b, TEAL, 8, 165, -62, 180, -46);
+    line(b, TEAL, 8, 180, -46, 206, -86);
+    return {};
+  },
+  // Nave de almacenamiento con la puerta abierta, un sello y un llavero.
+  bodega(b) {
+    box(b, INK, -130, -170, 260, 170, 6);
+    box(b, 0x3a477a, -50, -130, 100, 130, 4);
+    [-40, 4].forEach((x) => {
+      box(b, 0xc99c5f, x, -48, 36, 36, 3);
+      box(b, 0xc99c5f, x + 10, -86, 30, 30, 3);
+    });
+    box(b, INK, -240, -30, 70, 30, 6);
+    box(b, STEEL, -216, -70, 22, 40, 4);
+    box(b, STEEL, 150, -150, 80, 70, 4);
+    [0, 1].forEach((i) => {
+      disc(b, FOCUS, 172 + i * 36, -128, 8);
+      line(b, FOCUS, 4, 172 + i * 36, -120, 172 + i * 36, -98);
+    });
+    return {};
+  },
+  // Candado de combinación con números fáciles, una cadena larga y una ranura vacía.
+  candado(b) {
+    b.lineStyle(14, INK).strokeCircle(0, -128, 40);
+    box(b, STEEL, -70, -120, 140, 110, 14);
+    [-40, -10, 20].forEach((x, i) => {
+      box(b, WHITE, x, -96, 28, 52, 4);
+      void i;
+    });
+    [0, 1, 2, 3].forEach((i) =>
+      b.lineStyle(6, INK).strokeRoundedRect(-250 + i * 24, -50, 30, 18, 9),
+    );
+    box(b, INK, 120, -90, 80, 60, 6);
+    box(b, STEEL, 134, -66, 52, 8, 3);
+    return {
+      labels: [
+        { x: -26, y: -70, t: '1', size: 28, color: INK_TEXT },
+        { x: 4, y: -70, t: '2', size: 28, color: INK_TEXT },
+        { x: 34, y: -70, t: '3', size: 28, color: INK_TEXT },
+      ],
+    };
+  },
   // Máquina de instalar: lo que entra se ejecuta.
   maquina(b, g) {
     box(b, STEEL, -100, -150, 200, 150, 12);

@@ -1,3 +1,4 @@
+import { LEVELS } from '@cero-confianza/core';
 import { describe, expect, it } from 'vitest';
 import { handle, MAX_MOVES, SESSION_TTL_MS, type Deps } from './handlers.js';
 import { honestMoves, losingMoves, makeDeps, SECRET } from './test-helpers.js';
@@ -57,6 +58,38 @@ describe('POST /sessions', () => {
     ).toBe(400);
     expect(d.store.sessions.size).toBe(0);
   });
+});
+
+describe('todos los niveles en el servidor', () => {
+  it.each(Object.keys(LEVELS))(
+    '%s: sesión, partida honesta y partida perdida (el servidor rejuega con el mismo motor)',
+    async (levelId) => {
+      const d = makeDeps();
+      const s = await newSession(d, levelId);
+      const honest = await handle(
+        post('/scores', {
+          token: s.token,
+          alias: 'Luis_01',
+          moves: honestMoves(levelId, s.seed, 1),
+        }),
+        d,
+        'r1',
+      );
+      expect(honest.status).toBe(200);
+      expect((honest.body as { score: number }).score).toBeGreaterThan(0);
+      const s2 = await newSession(d, levelId);
+      const lost = await handle(
+        post('/scores', {
+          token: s2.token,
+          alias: 'Luis_01',
+          moves: losingMoves(levelId, s2.seed),
+        }),
+        d,
+        'r2',
+      );
+      expect(lost.status).toBe(400);
+    },
+  );
 });
 
 describe('POST /scores', () => {

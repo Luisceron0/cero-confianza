@@ -103,6 +103,8 @@ for (const [w, h] of VPS) {
     ['1', 'a05'],
     ['2', 'a01'],
     ['3', 'a03'],
+    ['4', 'a02'],
+    ['5', 'a07'],
   ].filter(([, i]) => !only || only === i)) {
     const level = lv(id);
     const p = await browser.newPage({ viewport: { width: w, height: h } });
@@ -112,6 +114,8 @@ for (const [w, h] of VPS) {
     await p.goto(url);
     await p.waitForFunction(() => window.game?.isRunning);
     await p.waitForTimeout(600);
+    if (key === '1' && w === 1280 && h === 720)
+      problems.push(...(await canvasProblems(p, `${tag} menú`)));
     await p.keyboard.press(key);
     await p.waitForTimeout(700);
     const first = w === 1280 && h === 720;

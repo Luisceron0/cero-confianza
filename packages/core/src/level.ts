@@ -45,6 +45,11 @@ export const STAGE_IDS = [
   'revision',
   'maquina',
   'llave',
+  'panel',
+  'consola',
+  'cartel',
+  'bodega',
+  'candado',
 ] as const;
 /**
  * Zonas del escenario donde se puede hacer clic para elegir una carta (aventura gráfica). Es
@@ -67,6 +72,11 @@ export const STAGE_SPOTS = {
   llave: ['llave', 'interruptor', 'papeles'],
   lista: ['cartel', 'disfraz', 'waf'],
   limpieza: ['cepillos', 'rendija', 'bandeja'],
+  panel: ['pegatina', 'pantalla', 'teclado'],
+  consola: ['consola', 'puerto', 'aplicacion'],
+  cartel: ['error', 'registros', 'peticion'],
+  bodega: ['puerta-abierta', 'sello', 'llavero'],
+  candado: ['ruedas', 'cadena', 'ranura'],
 } as const satisfies Partial<Record<(typeof STAGE_IDS)[number], readonly string[]>>;
 export const AVATARS = ['dato', 'peticion', 'paquete'] as const;
 export type Motion = (typeof BREACH_MOTIONS)[number] | (typeof BOUNCE_MOTIONS)[number];

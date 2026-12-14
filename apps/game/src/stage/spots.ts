@@ -86,6 +86,31 @@ export const SPOT_RECTS: {
     rendija: { x: 106, y: -116, w: 68, h: 116 },
     bandeja: { x: -196, y: -60, w: 96, h: 60 },
   },
+  panel: {
+    pegatina: { x: 124, y: -120, w: 70, h: 60 },
+    pantalla: { x: -100, y: -176, w: 200, h: 120 },
+    teclado: { x: -230, y: -44, w: 100, h: 44 },
+  },
+  consola: {
+    consola: { x: 90, y: -160, w: 140, h: 90 },
+    puerto: { x: -150, y: -110, w: 70, h: 50 },
+    aplicacion: { x: -260, y: -130, w: 100, h: 80 },
+  },
+  cartel: {
+    error: { x: -120, y: -196, w: 240, h: 130 },
+    registros: { x: -250, y: -100, w: 80, h: 100 },
+    peticion: { x: 150, y: -110, w: 70, h: 90 },
+  },
+  bodega: {
+    'puerta-abierta': { x: -50, y: -130, w: 100, h: 130 },
+    sello: { x: -240, y: -70, w: 70, h: 70 },
+    llavero: { x: 150, y: -150, w: 80, h: 70 },
+  },
+  candado: {
+    ruedas: { x: -60, y: -100, w: 120, h: 70 },
+    cadena: { x: -250, y: -70, w: 100, h: 50 },
+    ranura: { x: 120, y: -90, w: 80, h: 60 },
+  },
   llave: {
     llave: { x: -34, y: -170, w: 68, h: 76 },
     interruptor: { x: 104, y: -150, w: 60, h: 70 },

@@ -34,21 +34,36 @@ export class MenuScene extends Phaser.Scene {
     fadeIn(this);
     const levels = Object.values(LEVELS);
 
-    this.add.text(40, 44, 'Cero Confianza', style(76, TEXT, undefined, 800));
-    this.add.text(44, 144, TAGLINE, style(24, TEXT, 720));
-    this.drawStreet();
-    this.add.text(44, 250, 'Elige un caso', style(SIZE_BODY + 4, ACCENT, undefined, 700));
+    // Con más de tres casos la portada se compacta para que quepan dos filas de tarjetas.
+    const compact = levels.length > 3;
+    this.add.text(
+      40,
+      compact ? 20 : 44,
+      'Cero Confianza',
+      style(compact ? 60 : 76, TEXT, undefined, 800),
+    );
+    this.add.text(44, compact ? 98 : 144, TAGLINE, style(24, TEXT, 720));
+    this.drawStreet(compact);
+    this.add.text(
+      44,
+      compact ? 168 : 250,
+      'Elige un caso',
+      style(SIZE_BODY + 4, ACCENT, undefined, 700),
+    );
 
     const items = levels.map((l) => ({ label: `${l.owaspCategory}\n${l.title}` }));
     let starting = false;
-    const status = this.add.text(W - 40, 254, '', style(SIZE_BODY, MUTED)).setOrigin(1, 0);
+    const status = this.add
+      .text(W - 40, compact ? 172 : 254, '', style(SIZE_BODY, MUTED))
+      .setOrigin(1, 0);
     const heroes: Hero[] = [];
     const area = {
       x: 40,
-      y: 296,
+      y: compact ? 208 : 296,
       width: W - 80,
       cols: 3,
-      artHeight: 170,
+      artHeight: compact ? 96 : 170,
+      maxBottom: 636,
       onFocus: (i: number) => heroes[i]?.hop(),
     };
     const list = createChoiceList(this, items, area, (i) => {
@@ -62,9 +77,12 @@ export class MenuScene extends Phaser.Scene {
     // Cada caso muestra a su protagonista en una ventana encendida.
     list.art.forEach((p, i) => {
       const g = this.add.graphics();
-      g.fillStyle(INK).fillRoundedRect(p.x - 84, p.y - 62, 168, 134, 10);
-      g.fillStyle(WALL).fillRoundedRect(p.x - 76, p.y - 54, 152, 118, 5);
-      const hero = new Hero(this, p.x, p.y + 60, levels[i]?.avatar ?? 'dato').setScale(1.15);
+      const k = area.artHeight / 170;
+      g.fillStyle(INK).fillRoundedRect(p.x - 84 * k, p.y - 62 * k, 168 * k, 134 * k, 10 * k);
+      g.fillStyle(WALL).fillRoundedRect(p.x - 76 * k, p.y - 54 * k, 152 * k, 118 * k, 5 * k);
+      const hero = new Hero(this, p.x, p.y + 60 * k, levels[i]?.avatar ?? 'dato').setScale(
+        1.15 * k,
+      );
       if (!motionReduced()) heroes[i] = hero.breathe();
     });
     footer(this, MENU_HELP);
@@ -129,16 +147,25 @@ export class MenuScene extends Phaser.Scene {
   }
 
   /** Edificio en silueta: una ventana coral entre las apagadas anuncia de qué va el juego. */
-  private drawStreet() {
+  private drawStreet(compact = false) {
     const g = this.add.graphics();
-    g.fillStyle(0x1d2647).fillRoundedRect(850, 40, 390, 236, { tl: 10, tr: 10, bl: 0, br: 0 });
-    for (let r = 0; r < 3; r++)
+    const rows = compact ? 2 : 3;
+    const y0 = compact ? 20 : 40;
+    const step = compact ? 54 : 62;
+    g.fillStyle(0x1d2647).fillRoundedRect(850, y0, 390, compact ? 142 : 236, {
+      tl: 10,
+      tr: 10,
+      bl: 0,
+      br: 0,
+    });
+    for (let r = 0; r < rows; r++)
       for (let c = 0; c < 6; c++) {
         const lit = r === 1 && c === 4;
         g.fillStyle(lit ? CORAL : (r * 5 + c * 3) % 4 === 0 ? WALL : 0x2c3862);
-        g.fillRoundedRect(874 + c * 60, 62 + r * 62, 42, 44, 4);
+        g.fillRoundedRect(874 + c * 60, y0 + 22 + r * step, 42, 44, 4);
       }
-    g.fillStyle(0xffffff).fillCircle(1127, 144, 6).fillCircle(1143, 144, 6);
-    g.fillStyle(INK).fillCircle(1128, 144, 3).fillCircle(1144, 144, 3);
+    const ey = y0 + 22 + step + 22;
+    g.fillStyle(0xffffff).fillCircle(1127, ey, 6).fillCircle(1143, ey, 6);
+    g.fillStyle(INK).fillCircle(1128, ey, 3).fillCircle(1144, ey, 3);
   }
 }

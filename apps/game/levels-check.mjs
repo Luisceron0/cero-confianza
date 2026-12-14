@@ -128,6 +128,8 @@ for (const [key, id] of [
   ['1', 'a05'],
   ['2', 'a01'],
   ['3', 'a03'],
+  ['4', 'a02'],
+  ['5', 'a07'],
 ].filter(([, i]) => !process.env.ONLY || process.env.ONLY === i)) {
   const level = lv(id);
   const encByName = new Map(level.encounters.map((e) => [e.defenseName, e]));
