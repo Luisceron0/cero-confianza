@@ -1,82 +1,147 @@
 # Cero Confianza
 
-**ES** · Juego web por turnos donde **tú eres la vulnerabilidad**. Recorre un sistema real, aprovecha las defensas mal implementadas y entiende por qué fallaron. Después, elige el arreglo correcto y mira cómo la vulnerabilidad se estrella.
-**EN** · A turn-based web game where **you are the vulnerability**. Travel through a real system, slip past badly implemented defenses and learn why they failed. Then pick the right fix and watch the vulnerability crash.
+Juego web por turnos, en español, donde **tú eres la vulnerabilidad**. Recorres un sistema, pasas por defensas mal implementadas y ves por qué fallaron. Después cambias de lado: eliges el arreglo y compruebas si la detiene.
 
-Hackathon AWS desde Cero (Código Facilito × AWS) · Reto 4: Videojuegos
+**[Jugar ahora](https://dbcr4iwvl0pv8.cloudfront.net)** · sin registro, en el navegador, con teclado, ratón o pantalla táctil · [English](#english)
 
-> Estado / Status: en desarrollo / in development.
+![Panel del juego: la vulnerabilidad cruzó un registro que arma consultas uniendo texto y el panel explica la debilidad, por qué falló y cómo debe funcionar](.github/juego.png)
 
-## Jugar / Play
+Proyecto para el Hackathon AWS desde Cero (Código Facilito × AWS), Reto 4: Videojuegos.
 
-Demo: _URL pendiente / pending_
+## Qué problema resuelve
 
-## Niveles / Levels (OWASP Top 10:2025)
+El OWASP Top 10 se suele aprender como una lista de definiciones. Aquí cada categoría es un recorrido: ves qué defensa concreta falla, dónde está dentro del sistema y qué cambio la corrige. Está pensado para estudiantes y desarrolladores que empiezan en seguridad.
 
-| Nivel / Level                     | Categoría / Category                                                                                                |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| La comilla que cambió la consulta | A05 Inyección / Injection                                                                                           |
-| La factura de otra persona        | A01 Control de acceso roto / Broken Access Control                                                                  |
-| El paquete con nombre parecido    | A03 Fallas en la cadena de suministro / Software Supply Chain Failures (ataque y defensa / attack and defense runs) |
+## Cómo se juega
 
-## Cómo se juega / How it works
+1. **Pasada de ataque.** Examina los objetos de cada habitación y elige cómo cruzar la defensa. Al pasar, un panel explica la debilidad, por qué falló y cómo debe funcionar, con enlace a la fuente de OWASP.
+2. **Pasada de defensa.** Elige el arreglo. Si es falso, como escapar las comillas a mano, la vulnerabilidad vuelve a pasar y el juego explica por qué.
+3. **Ranking.** Cada acierto suma 100 puntos y cada error resta 40. Con tres errores en una pasada salta la alarma y pierdes.
 
-1. **Pasada de ataque / Attack run:** las defensas fallan y la vulnerabilidad gana; cada nodo explica por qué. / Defenses fail and the vulnerability wins; each node explains why.
-2. **Pasada de defensa / Defense run:** eliges el arreglo; si es falso, la vulnerabilidad vuelve a pasar. / You pick the fix; a fake fix lets the vulnerability through again.
+Si queda una duda, «Pregúntale al auditor» responde a partir del texto de esa habitación.
 
-## Arquitectura en AWS / AWS architecture
+## Niveles (OWASP Top 10:2025)
+
+| Nivel                             | Categoría                                 |
+| --------------------------------- | ----------------------------------------- |
+| La factura de otra persona        | A01 Control de acceso roto                |
+| El servidor que salió de fábrica  | A02 Configuración de seguridad incorrecta |
+| El paquete con nombre parecido    | A03 Fallas en la cadena de suministro     |
+| La comilla que cambió la consulta | A05 Inyección                             |
+| La lista de claves filtradas      | A07 Fallas de autenticación               |
+
+Los cinco tienen pasada de ataque y de defensa. Los ataques son conceptuales: no hay cargas listas para usar.
+
+## Arquitectura en AWS
 
 ```mermaid
 flowchart LR
-  P[Jugador / Player] --> CF[CloudFront + Response Headers Policy]
+  P[Jugador] --> CF[CloudFront<br/>CSP y cabeceras]
   CF -->|OAC| S3[(S3 privado)]
-  P -->|HTTPS| APIGW[API Gateway HTTP API<br/>throttling por ruta]
+  P -->|HTTPS| APIGW[API Gateway<br/>límite por ruta]
   APIGW --> L1[Lambda ranking]
   APIGW --> L2[Lambda tutor]
-  L1 --> DDB[(DynamoDB<br/>TTL + escritura condicional)]
-  L1 --> SSM[SSM SecureString<br/>clave HMAC]
-  L2 --> BR[Bedrock Nova Lite<br/>+ Guardrails]
-  L1 & L2 --> CW[CloudWatch<br/>EMF + alarmas + dashboard]
+  L1 --> DDB[(DynamoDB<br/>TTL y escritura condicional)]
+  L2 --> DDB
+  L1 --> SSM[Parameter Store<br/>clave HMAC]
+  L2 --> SSM
+  L2 --> BR[Bedrock Nova Lite<br/>con Guardrails]
+  L1 & L2 --> CW[CloudWatch<br/>métricas, alarmas y panel]
+  PO[Polly, en el build] -.-> S3
 ```
 
-- **Amazon CloudFront + S3 (privado, OAC):** entrega del juego con CSP y cabeceras de seguridad. / Game delivery with CSP and security headers.
-- **Amazon API Gateway (HTTP API):** límites de peticiones por ruta. / Per-route throttling.
-- **AWS Lambda:** recalcula el puntaje rejugando tus movimientos; nunca confía en el cliente. / Recomputes the score by replaying your moves; never trusts the client.
-- **Amazon DynamoDB:** ranking y sesiones de un solo uso con escrituras condicionales. / Leaderboard and single-use sessions with conditional writes.
-- **AWS Systems Manager Parameter Store (SecureString):** clave de firma de sesiones, creada fuera del código. / Session signing key, created outside the code.
-- **Amazon Polly:** narración en español (voz Mia, es-MX) generada en el build. / Spanish narration generated at build time.
-- **Amazon Bedrock (Nova Lite) + Guardrails:** "Pregúntale al auditor", limitado al texto oficial de cada nodo; la IA explica, no decide. / "Ask the auditor", limited to each node's official text; AI explains, never decides.
-- **Amazon CloudWatch:** dashboard de partidas, rechazos antitrampas y latencia. / Dashboard of runs, anti-cheat rejections and latency.
-- **AWS CDK:** toda la infraestructura como código. / All infrastructure as code.
+| Servicio               | Para qué se usa                                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| CloudFront y S3        | Entregan el juego. El bucket es privado y solo CloudFront lo lee (OAC); la CSP no admite código en línea |
+| API Gateway (HTTP API) | Límite de peticiones por ruta y CORS solo para el sitio                                                  |
+| Lambda                 | Dos funciones con permisos separados: ranking y tutor                                                    |
+| DynamoDB               | Ranking y sesiones de un solo uso, con escrituras condicionales y caducidad (TTL)                        |
+| Parameter Store        | Clave que firma las sesiones, como SecureString y fuera del código                                       |
+| Bedrock y Guardrails   | Tutor con Nova Lite. Explica; nunca decide el puntaje ni el avance                                       |
+| Polly                  | Narración en español generada antes de publicar (voz Mia)                                                |
+| CloudWatch             | Partidas, rechazos por motivo y latencia, con alarmas                                                    |
+| Budgets                | Avisos de gasto                                                                                          |
+| CDK                    | Define la infraestructura como código                                                                    |
 
-## El juego aplica lo que enseña / The game practices what it teaches
+## El juego aplica lo que enseña
 
-- El servidor nunca guarda un puntaje del cliente: rejuega tus movimientos con el mismo núcleo y recalcula. / The server never stores a client score: it replays your moves with the same core.
-- Tokens HMAC con comparación en tiempo constante y sesiones de un solo uso. / HMAC tokens, constant-time compare, one-time sessions.
-- Validación con zod en cada cuerpo; textos de jugadores solo como texto, nunca HTML. / zod on every body; player text is rendered as text only.
-- Mínimo privilegio por función, bucket privado, lockfile y `npm ci --ignore-scripts`. / Least privilege per function, private bucket, lockfile and `--ignore-scripts`.
+- **No confía en el cliente.** El servidor vuelve a jugar tus movimientos con el mismo motor del navegador y guarda su propio cálculo. Si envías 999999, lo ignora.
+- **Una sesión, un envío.** Cada partida lleva un token firmado (HMAC-SHA256) que caduca a los 30 minutos. Reenviarlo devuelve un 409.
+- **Valida toda entrada.** Esquema en cada cuerpo, máximo 500 jugadas, y los textos de jugadores se muestran siempre como texto.
+- **Mínimo privilegio.** Cada Lambda accede solo a lo que usa.
+- **Cuida sus dependencias.** Lockfile, instalación sin scripts, `npm audit`, gitleaks y Semgrep en CI.
+- **No guarda datos personales.** Solo un alias.
 
-## Resultados medidos / Measured results
+## Resultados medidos
 
-- Bundle del juego: 404 KB de JavaScript comprimido (gzip) más 34 KB de tipografía, medido con `vite build`. / Game bundle: 404 KB of gzipped JavaScript plus a 34 KB font, measured with `vite build`.
-- Tiempo a la primera lección (primer panel educativo, solo con teclado): 7,3 a 7,8 s en 3 corridas con red 4G simulada (1,6 Mbps, 150 ms) y CPU 4× más lenta; el lienzo aparece a los 3,2 s y se transfieren 430 KB. Es una cota superior: incluye esperas fijas del script y la animación de la primera jugada, que se puede saltar. Método: `apps/game/perf.mjs`. / Time to first lesson: 7.3 to 7.8 s over 3 runs on simulated 4G and 4× CPU slowdown; canvas at 3.2 s, 430 KB transferred; an upper bound including scripted waits and the first move's skippable animation. Method: `apps/game/perf.mjs`.
-- Costo estimado por 1.000 jugadores: ≈ 0,8 USD con uso típico del tutor (3 preguntas por jugador) y ≈ 6,6 USD en el máximo permitido (10 preguntas por nivel); el tutor domina el costo. Es una estimación con precios públicos de 2024 y 2025 aún no contrastados con la página vigente. / Estimated cost per 1,000 players: ≈ USD 0.8 typical, ≈ USD 6.6 at the allowed maximum; the tutor dominates. An estimate using 2024 and 2025 public prices, not yet checked against the current pricing page.
-- _Pendiente: prueba de juego (quiz antes/después). / Pending: playtest (pre/post quiz)._
+- **Ranking:** la mitad de las consultas respondió en 160 ms o menos y el 95 % en 378 ms o menos, medido de extremo a extremo (100 consultas, 13 de diciembre de 2026).
+- **Peso:** 412 KB de JavaScript comprimido con gzip y 34 KB de tipografía.
+- **Carga:** el menú aparece en unos 4 segundos con una red lenta simulada (1,6 Mbps, 150 ms de latencia) y un procesador 4 veces más lento, con 457 KB transferidos (3 mediciones en el sitio publicado, 14 de diciembre de 2026, `apps/game/perf.mjs`).
+- **Costo estimado:** unos 2,6 USD por cada 1.000 jugadores si cada uno hace 3 preguntas al tutor. El máximo permitido, 10 preguntas en cada uno de los 5 niveles, costaría unos 43 USD. El tutor concentra casi todo el gasto y se puede apagar. Calculado con los precios de AWS para us-east-2 del 1 de diciembre de 2026, sin contar la capa gratuita ni la entrega por CloudFront.
+- **Pruebas:** 231 pruebas automáticas, incluidas 1.500 partidas al azar por nivel que comprueban que ninguna queda atascada.
 
-## Desarrollo local / Local development
+## Desarrollo local
 
-```
+Requiere Node.js 22.12 o superior. No hace falta una cuenta de AWS para jugar ni para correr las pruebas.
+
+```sh
 npm ci --ignore-scripts
-npm run dev -w @cero-confianza/game      # juego en modo local, sin API / local mode, no API
-npm run dev -w @cero-confianza/api       # API local en :8787 (VITE_API_URL=http://127.0.0.1:8787)
+npm run dev -w @cero-confianza/game       # juego en modo local, sin ranking ni tutor
 npm test && npm run lint && npm run typecheck
 ```
 
-## Límites / Limits
+Para probar el ranking en tu equipo, abre dos terminales:
 
-- Los ataques se muestran de forma conceptual; no hay payloads listos para usar. / Attacks are conceptual; no ready-to-use payloads.
-- Solo alias anónimos; no se guardan datos personales. / Anonymous aliases only; no personal data stored.
+```sh
+PORT=8788 ALLOWED_ORIGIN=http://127.0.0.1:5174 npm run dev -w @cero-confianza/api
+VITE_API_URL=http://127.0.0.1:8788 npm run dev -w @cero-confianza/game -- --host 127.0.0.1 --port 5174
+```
 
-## Licencia / License
+| Carpeta         | Contenido                                                |
+| --------------- | -------------------------------------------------------- |
+| `packages/core` | Reglas y puntaje: puro y determinista, sin Phaser ni AWS |
+| `apps/game`     | Juego (Phaser 4, TypeScript, Vite)                       |
+| `apps/api`      | Funciones Lambda                                         |
+| `levels`        | Los niveles, como datos validados con un esquema         |
+| `infra`         | Infraestructura con AWS CDK                              |
+| `scripts`       | Generación de la narración con Polly                     |
 
-Apache-2.0
+## Desplegar en tu cuenta de AWS
+
+Necesitas credenciales de AWS, CDK preparado en `us-east-2` (`cdk bootstrap`) y acceso a Nova Lite en Bedrock. Esto crea recursos con costo.
+
+1. Crea la clave que firma las sesiones. Queda cifrada y fuera del repositorio:
+
+   ```sh
+   aws ssm put-parameter --region us-east-2 --type SecureString \
+     --name /cero-confianza/hmac-key --value "$(openssl rand -hex 32)"
+   ```
+
+2. Haz el primer despliegue para conocer la dirección de la API (salida `ApiHost`):
+
+   ```sh
+   npm run build -w @cero-confianza/game
+   cd infra && npx cdk deploy
+   ```
+
+3. Compila el juego con esa dirección y vuelve a desplegar. La CSP queda limitada a ese host:
+
+   ```sh
+   VITE_API_URL=https://<ApiHost> npm run build -w @cero-confianza/game   # desde la raíz
+   cd infra && npx cdk deploy -c apiHost=<ApiHost> -c budgetEmail=<tu correo>
+   ```
+
+Con `-c tutor=false` se despliega sin Bedrock. Para borrar todo: `npx cdk destroy` y elimina el parámetro de la clave.
+
+## English
+
+A turn-based web game, in Spanish, where **you are the vulnerability**. You travel through a system, get past badly implemented defenses and see why each one failed. Then you switch sides and pick the fix: a fake one lets the vulnerability through again.
+
+- **Play:** <https://dbcr4iwvl0pv8.cloudfront.net> (no sign-up).
+- **Content:** five levels from the OWASP Top 10:2025 (A01, A02, A03, A05, A07), each with an attack and a defense run and links to OWASP sources. Attacks are conceptual; there are no ready-to-use payloads.
+- **AWS:** CloudFront, private S3, API Gateway, Lambda, DynamoDB, Parameter Store, Bedrock Nova Lite with Guardrails, Polly, CloudWatch and Budgets, defined with CDK.
+- **It practices what it teaches:** the server never trusts the client's score. It replays your moves with the same engine, stores its own result and accepts each signed session only once.
+
+## Créditos y licencia
+
+Código bajo licencia Apache-2.0 ([LICENSE](LICENSE)). Contenido basado en OWASP; tipografía, voz y software de terceros en [CREDITS.md](CREDITS.md).
