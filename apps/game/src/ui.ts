@@ -240,7 +240,14 @@ export function actionButton(
     .setPadding(16, 9, 16, 9)
     .setBackgroundColor(primary ? '#ffd166' : '#222c4f')
     .setInteractive({ useHandCursor: true });
-  t.on('pointerdown', onTap);
+  // Se ve al presionar y actúa al soltar: si abriera un panel al presionar, el navegador terminaría el
+  // clic sobre el lienzo y le quitaría el foco al panel.
+  t.on('pointerdown', () => t.setAlpha(0.7));
+  t.on('pointerout', () => t.setAlpha(1));
+  t.on('pointerup', () => {
+    t.setAlpha(1);
+    onTap();
+  });
   return t;
 }
 

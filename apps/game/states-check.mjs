@@ -280,8 +280,11 @@ for (const s of ['[S]', '[F]']) {
   if ((await label(s)) === before) problems.push(`menú: ${s} no responde al toque`);
   await audit(m, `menú ${s}`);
 }
-await tap(m, { text: '[A]' }, 'menú');
-if (!(await dialog(m))) problems.push('menú: [A] no responde al toque');
+const a = await point(m, { text: '[A]' });
+await m.mouse.click(a.x, a.y);
+if (!(await dialog(m))) problems.push('menú: [A] no responde');
+else if (!(await m.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))))
+  problems.push('menú: el panel abierto con un clic no se queda con el foco');
 await browser.close();
 const uniq = [...new Set(problems)];
 const ok = !uniq.length && !errors.length && count.toques > 0;

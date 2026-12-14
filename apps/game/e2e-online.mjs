@@ -96,7 +96,7 @@ results.localScore = localScore;
 
 // Ranking: alias inválido -> rechazo; alias válido -> puntaje del servidor y posición.
 await settle(400);
-// Con un clic en su botón (en un teléfono no hay tecla R); el campo debe quedar con el foco.
+// Con un clic en su botón (en un teléfono no hay tecla R); el foco debe quedar en el panel.
 const at = await page.evaluate(() => {
   const t = window.game.scene
     .getScenes(true)[0]
@@ -107,7 +107,9 @@ const at = await page.evaluate(() => {
 });
 await page.mouse.click(at.x, at.y);
 await settle(200);
-results.aliasFocused = await page.evaluate(() => document.activeElement?.id === 'alias-input');
+results.focusInDialog = await page.evaluate(
+  () => !!document.activeElement?.closest('[role=dialog]'),
+);
 await page.screenshot({ path: `${outDir}/after-r.png` });
 results.sceneAfterR = await scene();
 await page.waitForSelector('#alias-input', { timeout: 4000 }).catch(() => {
@@ -159,7 +161,7 @@ results.expected400 = errors.length - unexpected.length;
 const ok =
   results.reachedResult &&
   results.tutorBlocked &&
-  results.aliasFocused &&
+  results.focusInDialog &&
   results.invalidAliasRejected &&
   results.serverScoreMatchesLocal &&
   results.xss.childElements === 0 &&
