@@ -46,6 +46,12 @@ const post = (path: string, body: unknown): RequestInit => ({
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
 
+/**
+ * Despierta la Lambda al abrir la página: su arranque en frío puede pasar de SESSION_TIMEOUT_MS y
+ * dejar la primera partida en modo local, sin ranking ni tutor. El resultado no importa.
+ */
+export const warmUp = (): void => void call('/leaderboard/a05');
+
 export async function createSession(levelId: string): Promise<ServerSession | null> {
   const r = await call('/sessions', post('/sessions', { levelId }), SESSION_TIMEOUT_MS);
   if (r?.status !== 200 || !isObj(r.json)) return null;

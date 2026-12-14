@@ -44,6 +44,13 @@ describe('cliente del API ante respuestas no confiables', () => {
     expect(await ask('t', 'registro', 'hola')).toBeNull();
   });
 
+  it('despierta la API al abrir sin lanzar errores si falla', async () => {
+    const { warmUp } = await load();
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    expect(() => warmUp()).not.toThrow();
+    expect(vi.mocked(fetch).mock.calls[0]?.[0]).toMatch(/\/leaderboard\/a05$/);
+  });
+
   it('la sesión tiene su propio tiempo de espera, más corto que el resto', async () => {
     const { createSession } = await load();
     const timeout = vi.spyOn(AbortSignal, 'timeout');
